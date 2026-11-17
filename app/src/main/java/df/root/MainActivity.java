@@ -30,6 +30,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -268,28 +269,28 @@ public class MainActivity extends Activity implements IReporter {
         // v4.0 renamed every marker and dropped the "env adopted" / "partitions set
         // ro" confirmations, so these steps are re-keyed to the new table.
         if (t.startsWith("kernel module: launching bootstrap")) {
-            setSeg2(0.14f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.14f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.startsWith("bootstrap: loading app preferences file")) {
-            setSeg2(0.28f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.28f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.startsWith("bootstrap: cloning zygote env")
                 || t.startsWith("bootstrap: WARNING - clone zygote env failed")) {
-            setSeg2(0.42f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.42f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.startsWith("bootstrap: setting partitions ro")
                 || t.startsWith("bootstrap: WARNING - set partitions ro failed")) {
-            setSeg2(0.57f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.57f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.startsWith("bootstrap: disabling ksu modules")) {
-            setSeg2(0.71f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.71f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.startsWith("bootstrap: starting SU daemon")) {
-            setSeg2(0.85f, getString(R.string.progress_verification), 0xFFFFFFFF);
+            setSeg2(0.85f, R.string.progress_verification, 0xFFFFFFFF);
         }
         if (t.equals("ksud start: SUCCESS")) {
             setSeg1(1f);
-            setSeg2(1f, getString(R.string.progress_verified), 0xFFFFFFFF);
+            setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
         }
         if (exploitPhase.equals("cleanup") && t.startsWith("restoring")) {
             cleanupSteps++;
@@ -298,11 +299,11 @@ public class MainActivity extends Activity implements IReporter {
 
     private void setSeg1(float p) {
         seg1 = p;
-        binding.twoStep.setSeg1(p, Math.round(p * 100) + "%");
+        binding.twoStep.setSeg1(p, getString(R.string.progress_percent, Math.round(p * 100)));
     }
 
-    private void setSeg2(float p, String label, int color) {
-        binding.twoStep.setSeg2(p, label, color);
+    private void setSeg2(float p, int labelRes, int color) {
+        binding.twoStep.setSeg2(p, labelRes, color);
     }
 
     /** VIS4: the room the stack keeps under the advanced-log card, which is also
@@ -412,7 +413,7 @@ public class MainActivity extends Activity implements IReporter {
         java.util.regex.Matcher m = java.util.regex.Pattern
                 .compile("^===\\s*(.*?)\\s*===$").matcher(t);
         if (!m.matches()) return t;
-        String h = m.group(1).toUpperCase();
+        String h = m.group(1).toUpperCase(Locale.ROOT);
         // The native binary still prints "=== exploit (patching files) ===";
         // the UI shows the short form.
         if (h.equals("EXPLOIT (PATCHING FILES)")) return "PATCHING";
@@ -436,15 +437,70 @@ public class MainActivity extends Activity implements IReporter {
 
     /** Header lines render big, white and bold; the rest is dimmed. */
     private CharSequence styleLogLine(String line) {
-        SpannableString ss = new SpannableString(line);
+        SpannableString ss = new SpannableString(localizeLogLine(line));
         if (isHeader(line)) {
-            ss.setSpan(new StyleSpan(Typeface.BOLD), 0, line.length(), 0);
-            ss.setSpan(new RelativeSizeSpan(1.3f), 0, line.length(), 0);
-            ss.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 0, line.length(), 0);
+            ss.setSpan(new StyleSpan(Typeface.BOLD), 0, ss.length(), 0);
+            ss.setSpan(new RelativeSizeSpan(1.3f), 0, ss.length(), 0);
+            ss.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 0, ss.length(), 0);
         } else {
-            ss.setSpan(new ForegroundColorSpan(0xFFB3B3B3), 0, line.length(), 0);
+            ss.setSpan(new ForegroundColorSpan(0xFFB3B3B3), 0, ss.length(), 0);
         }
         return ss;
+    }
+
+    /** Localize display text after parsing so stored and exported logs keep their original format. */
+    private String localizeLogLine(String line) {
+        switch (line) {
+            case LOG_HEADER: return getString(R.string.log_system);
+            case "SETUP": return getString(R.string.log_setup);
+            case "PATCHING": return getString(R.string.log_patching);
+            case "INIT": return getString(R.string.log_init);
+            case "CLEANUP": return getString(R.string.log_cleanup);
+            case "EXPLOIT SUCCESS": return getString(R.string.log_success);
+            case "already hooked, skipping": return getString(R.string.log_already_hooked);
+            case "ERROR: Developer Options → 'Log buffer size' is set to Off.":
+                return getString(R.string.log_buffer_off);
+            case "Change it to any other value and retry.": return getString(R.string.log_buffer_retry);
+            case "no SU manager selected": return getString(R.string.log_no_manager);
+            case "patch: DEVICE NOT VULNERABLE": return getString(R.string.log_not_vulnerable);
+            default: break;
+        }
+
+        String removed = " is no longer installed";
+        if (line.endsWith(removed)) {
+            return getString(R.string.log_manager_removed,
+                    line.substring(0, line.length() - removed.length()));
+        }
+        String missingKsud = "libksud.so not found in ";
+        if (line.startsWith(missingKsud)) {
+            return getString(R.string.log_ksud_not_found, line.substring(missingKsud.length()));
+        }
+
+        int separator = line.indexOf(": ");
+        if (separator < 0) return line;
+        String value = line.substring(separator + 2);
+        switch (line.substring(0, separator)) {
+            case "app version": return getString(R.string.log_app_version, value);
+            case "manufacturer": return getString(R.string.log_manufacturer, value);
+            case "model": return getString(R.string.log_model, value);
+            case "android version": return getString(R.string.log_android_version, value);
+            case "security patch": return getString(R.string.log_security_patch, value);
+            case "kernel version": return getString(R.string.log_kernel_version, value);
+            case "exception": return getString(R.string.log_exception, value);
+            case "EXPLOIT FAILED": return getString(R.string.log_failure, localizeFailureReason(value));
+            default: return line;
+        }
+    }
+
+    private String localizeFailureReason(String reason) {
+        switch (reason) {
+            case "READING PREFS FAILED": return getString(R.string.log_reason_prefs);
+            case "DISABLE MODULES FAILED": return getString(R.string.log_reason_modules);
+            case "KSUD NONZERO EXIT": return getString(R.string.log_reason_ksud);
+            case "CHECK LOGCAT & DMESG": return getString(R.string.log_reason_check_logs);
+            case "FAILED TO PATCH FILES": return getString(R.string.log_reason_patch);
+            default: return reason;
+        }
     }
 
     private void saveLog() {
@@ -481,12 +537,12 @@ public class MainActivity extends Activity implements IReporter {
                             java.util.regex.Pattern.CASE_INSENSITIVE)
                     .matcher(log);
             // The StringBuilder overloads of appendReplacement/appendTail only exist
-            // from API 34 on, and minSdk is 32, so this normaliser used to die with
+            // from API 34 on, and minSdk is 31, so this normaliser used to die with
             // NoSuchMethodError on anything older than Android 14. StringBuffer has
             // carried both overloads since the first API level.
             StringBuffer sb = new StringBuffer();
             while (m.find()) m.appendReplacement(sb, java.util.regex.Matcher
-                    .quoteReplacement(m.group().toLowerCase()));
+                    .quoteReplacement(m.group().toLowerCase(Locale.ROOT)));
             m.appendTail(sb);
             return sb.toString();
         } catch (IOException e) {
@@ -576,8 +632,8 @@ public class MainActivity extends Activity implements IReporter {
                 .getBoolean("disable_modules", false));
         moduleRefresh = false;
         binding.modulesSubtitle.setText(binding.switchModules.isChecked()
-                ? getString(R.string.modules_enabled)
-                : getString(R.string.modules_disabled));
+                ? R.string.modules_enabled
+                : R.string.modules_disabled);
         binding.switchModules.setOnCheckedChangeListener((btn, on) -> {
             if (moduleRefresh) return;
             btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -609,13 +665,19 @@ public class MainActivity extends Activity implements IReporter {
                     // been set, because that is the combination the headline renders
                     // in - and the update pill has to be exactly this wide to cover it.
                     headlinePx = Math.round(
-                            titleView.getPaint().measureText("DirtyFrag"));
+                            titleView.getPaint().measureText(getString(R.string.app_name)));
                 }
             }
         });
 
-        if (ExploitRunner.isRooted()) {
+        // /dev/df on its own only proves the hook's mutex was won. Reading that as root is what let
+        // a boot where ksud never came up describe itself as rooted (see RootState), so the two
+        // halves are reported apart: rooted, or hooked-without-root and locked until a reboot.
+        final RootState.State bootState = RootState.state();
+        if (bootState == RootState.State.ROOTED) {
             setRootedState();
+        } else if (bootState == RootState.State.HOOKED_NO_ROOT) {
+            setHookedNoRootState();
         }
 
         // Show the log from the last run, if any. No run yet -> log hidden.
@@ -658,29 +720,37 @@ public class MainActivity extends Activity implements IReporter {
                 (btn, checked) -> setAdvancedLog(checked));
         updateLogVisibility();
 
-        // Restore the simple status for the current state: rooted device or a
-        // successful last run -> 100% + Verified; failed run -> Failed.
-        boolean rootedNow = ExploitRunner.isRooted();
+        // Restore the simple status for the current state. Live evidence about this boot outranks a
+        // remembered run: a hooked-without-root boot says so itself, and gets believed over either
+        // the last log's failure line or last_run_success - which an older build could have left
+        // true precisely because it misread this same state as a success.
+        boolean rootedNow = bootState == RootState.State.ROOTED;
+        boolean hookedNoRoot = bootState == RootState.State.HOOKED_NO_ROOT;
         SharedPreferences statusPrefs = createDeviceProtectedStorageContext()
                 .getSharedPreferences("dfroot", MODE_PRIVATE);
-        boolean lastSuccess = hasLastLog
-                && statusPrefs.getBoolean("last_run_success", false);
-        // -1 means the boot count could not be read for one of the two writes.
-        // It must never match a stored -1, or a failure lock would outlive the
-        // reboot it exists to scope.
+        boolean lastSuccess = hasLastLog && statusPrefs.getBoolean("last_run_success", false);
+        // -1 means the boot count could not be read for one of the two writes. It must never match a
+        // stored -1, or a failure lock would outlive the reboot it exists to scope.
         boolean failedBefore = bootNow != -1
                 && statusPrefs.getBoolean("failed_run", false)
                 && statusPrefs.getInt("failed_run_boot", -1) == bootNow;
         if (!failedBefore && statusPrefs.contains("failed_run")) {
             statusPrefs.edit().remove("failed_run").remove("failed_run_boot").apply();
         }
-        String lowerLog = last.toLowerCase(java.util.Locale.ROOT);
-        boolean lastFailed = failedBefore || (hasLastLog && lowerLog.contains("exploit failed"));
-        boolean hookStuck = ExploitRunner.hookFired() && !rootedNow;
-        if (rootedNow || (lastSuccess && !lastFailed && !hookStuck)) {
-            binding.twoStep.setSeg1(1f, "100%");
-            binding.twoStep.setSeg2(1f, getString(R.string.progress_verified), 0xFFFFFFFF);
-        } else if (lastFailed || hookStuck) {
+        boolean lastFailed = failedBefore || (hasLastLog
+                && last.toLowerCase(Locale.ROOT).contains("=== exploit failed"));
+        if (hookedNoRoot) {
+            // Nothing at all used to be drawn on this path: a boot that was hooked without root
+            // showed an empty bar, which reads as "nothing happened" when the truth is that the
+            // patch landed and the root did not. The two segments may disagree, so they do. This
+            // also keeps the bar from contradicting the pill: the setFailedState() branch below
+            // relabels the pill "Run exploit", while the boot block above settled it on "Reboot".
+            binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
+            binding.twoStep.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+        } else if (rootedNow || (lastSuccess && !lastFailed)) {
+            binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
+            binding.twoStep.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+        } else if (lastFailed) {
             setFailedState();
         }
 
@@ -777,7 +847,7 @@ public class MainActivity extends Activity implements IReporter {
             //    word in it. --
             TextView rlRow = new TextView(this);
             rlRow.setBackgroundResource(R.drawable.menu_row_highlight);
-            rlRow.setText(R.string.reset_layout);
+            rlRow.setText(R.string.reset_ui_layout);
             rlRow.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             rlRow.setPadding((int) (20 * md), 0, 0, 0);
             rlRow.setTextColor(0xFFE8E8E8);
@@ -1358,7 +1428,7 @@ public class MainActivity extends Activity implements IReporter {
 
     private void applySuManagerSubtitle() {
         binding.suManagerSubtitle.setText(suManagerPkg == null
-                ? getString(R.string.su_manager_not_selected)
+                ? getString(R.string.su_manager_required)
                 : getString(R.string.su_manager_selected, suManagerLabel, suManagerPkg));
         binding.suManagerSubtitle.setTextColor(suManagerPkg == null
                 ? 0xFFE57373 : 0xFF9E9E9E);
@@ -1583,7 +1653,7 @@ public class MainActivity extends Activity implements IReporter {
             apps = java.util.Collections.emptyList();
         } else if (apps.isEmpty()) {
             TextView none = new TextView(this);
-            none.setText(R.string.su_manager_empty);
+            none.setText(R.string.su_manager_not_found);
             none.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             none.setPadding((int) (20 * md), (int) (12 * md), (int) (20 * md), (int) (12 * md));
             none.setTextColor(0xFF6E6E6E);
@@ -1674,33 +1744,39 @@ public class MainActivity extends Activity implements IReporter {
                 .edit().putString("su_manager", e.packageName).apply();
         suManagerPkg = e.packageName;
         suManagerLabel = e.label;
-        binding.suManagerSubtitle.setText(
-                getString(R.string.su_manager_selected, e.label, e.packageName));
+        binding.suManagerSubtitle.setText(getString(R.string.su_manager_selected, e.label, e.packageName));
         binding.suManagerSubtitle.setTextColor(0xFF9E9E9E);
         updateRunButton();
     }
 
-    /** Run needs a manager selected, no failed-run lock and no existing root. */
+    /**
+     * Run needs a manager selected, no failed-run lock, and a boot that has not been hooked yet.
+     * The last clause is not a courtesy: the shellcode wins /dev/df with O_CREAT|O_EXCL (libcxx.S)
+     * and returns without running its payload on every later hit of the hook, so while that node
+     * exists a second run can only poll for progress that is never going to come. Retrying inside
+     * the same boot is out of reach by design, not by our choice - offering it would be a button
+     * that cannot do anything except cost the user the tap. See RootState.
+     */
     private boolean canRun() {
-        return suManagerPkg != null && !failedRun && !ExploitRunner.isRooted()
-                && !ExploitRunner.hookFired();
+        return suManagerPkg != null && !failedRun && !RootState.hooked();
     }
 
     /** Single place that decides the Run pill's look and enabled state. */
     private void updateRunButton() {
         if (running) return;
-        if (ExploitRunner.isRooted()) {
-            setRootedState(true);
-            return;
+        switch (RootState.state()) {
+            case ROOTED:
+                setRootedState(true);
+                return;
+            case HOOKED_NO_ROOT:
+                // Hooked without root: the pill says so and stays locked, because the one-shot mutex
+                // in the shellcode makes a retry this boot pointless rather than merely unlikely.
+                setHookedNoRootState();
+                return;
+            default:
+                break;
         }
         if (failedRun) {
-            setFailedState();
-            return;
-        }
-        if (ExploitRunner.hookFired()) {
-            // The hook fired but the module never loaded. A second run cannot
-            // re-enter it; show the reboot-required failure state instead of a
-            // grey Run pill that would fail the same way.
             setFailedState();
             return;
         }
@@ -2157,16 +2233,18 @@ public class MainActivity extends Activity implements IReporter {
         box.setBackgroundResource(R.drawable.popup_bg);
         box.setPadding(0, (int) (6 * md), 0, (int) (6 * md));
 
-        box.addView(odinRow(getString(R.string.dl_recovery), dlRecoveryLabel(shown, vault),
-                verdictValue), odinRowLp(md));
-        box.addView(odinSep(md), odinSepLp(md));
-        box.addView(odinRow(getString(R.string.lockscreen), shown.lockscreenLabel(this)),
+        box.addView(odinRow(R.string.recovery_download, dlRecoveryLabel(shown, vault), verdictValue),
                 odinRowLp(md));
         box.addView(odinSep(md), odinSepLp(md));
-        box.addView(odinRow(getString(R.string.maintenance_mode), shown.maintenanceLabel(this)),
-                odinRowLp(md));
+        box.addView(odinRow(R.string.recovery_lockscreen,
+                getString(shown.lockscreen ? R.string.recovery_yes : R.string.recovery_no)), odinRowLp(md));
         box.addView(odinSep(md), odinSepLp(md));
-        box.addView(odinRow(getString(R.string.device), shown.deviceLabel(this)), odinRowLp(md));
+        box.addView(odinRow(R.string.recovery_maintenance,
+                getString(shown.maintenance ? R.string.recovery_on : R.string.recovery_off)), odinRowLp(md));
+        box.addView(odinSep(md), odinSepLp(md));
+        box.addView(odinRow(R.string.recovery_device,
+                getString(shown.supported ? R.string.recovery_supported : R.string.recovery_unsupported)),
+                odinRowLp(md));
 
         // Whether either switch below can be moved at all. Expert Mode arms them; the firmware has
         // to have something for them to do. A device whose firmware never gates download mode has
@@ -2184,7 +2262,7 @@ public class MainActivity extends Activity implements IReporter {
         box.addView(odinSep(md), odinSepLp(md));
         final OneUiSwitch[] writeSw = new OneUiSwitch[1];
         final TextView[] writeName = new TextView[1];
-        box.addView(odinToggleRow(switchName(getString(R.string.recovery_writer), writerLive, shown.supported),
+        box.addView(odinToggleRow(switchName(R.string.recovery_writer, writerLive, shown.supported),
                 vault != null && vault.ok && vault.atCommand == 1, writerLive,
                 writeSw, writeName), odinRowLp(md));
         if (writerLive) {
@@ -2193,11 +2271,10 @@ public class MainActivity extends Activity implements IReporter {
                 // a root manager that is not answering must not be flippable into a loop of su
                 // calls. Its answer is the only thing allowed to move the thumb again.
                 writeSw[0].setEnabled(false);
-                writeName[0].setText(want ? R.string.writing_flag : R.string.clearing_flag);
+                writeName[0].setText(want ? R.string.recovery_writing : R.string.recovery_clearing);
                 writeDmcFlag(want, answered -> {
                     verdictValue[0].setText(dlRecoveryLabel(shown, answered));
-                    writeName[0].setText(switchName(
-                            getString(R.string.recovery_writer), writerLive, shown.supported));
+                    writeName[0].setText(switchName(R.string.recovery_writer, writerLive, shown.supported));
                     // What the vault answered, not what was asked for. The firmware-that-does-not
                     // -gate path hands back the vault as it was, which before a read is no vault
                     // at all - in which case the honest position is off.
@@ -2232,11 +2309,9 @@ public class MainActivity extends Activity implements IReporter {
         // owner has costs one suffix on a row they are already reading, and saves them finding out
         // by rebooting.
         final boolean wantAuto = sp.getBoolean(PREF_D2_AUTO, false);
-        String autoName = switchName(
-                getString(R.string.autorun_writer), writerLive, shown.supported);
+        String autoName = switchName(R.string.recovery_autorun_writer, writerLive, shown.supported);
         if (wantAuto && writerLive && !bootPathEnabled()) {
-            autoName = getString(R.string.switch_name, autoName,
-                    getString(R.string.suffix_at_reroot));
+            autoName = getString(R.string.recovery_at_reroot, autoName);
         }
         box.addView(odinToggleRow(autoName,
                 wantAuto, writerLive, autoSw, null), odinRowLp(md));
@@ -2355,8 +2430,8 @@ public class MainActivity extends Activity implements IReporter {
      * its near-white, so the half of the pair that can only be read is the dimmer
      * one and the answer is what the eye lands on.
      */
-    private android.widget.LinearLayout odinRow(String label, String value) {
-        return odinRow(label, value, null);
+    private android.widget.LinearLayout odinRow(int labelRes, String value) {
+        return odinRow(labelRes, value, null);
     }
 
     /**
@@ -2364,7 +2439,7 @@ public class MainActivity extends Activity implements IReporter {
      * can change need that: the answer has to be painted into the menu that is already open,
      * not left describing the vault as it was before the press.
      */
-    private android.widget.LinearLayout odinRow(String label, String value,
+    private android.widget.LinearLayout odinRow(int labelRes, String value,
                                                 android.widget.TextView[] slot) {
         float md = getResources().getDisplayMetrics().density;
         android.widget.LinearLayout row = new android.widget.LinearLayout(this);
@@ -2373,7 +2448,7 @@ public class MainActivity extends Activity implements IReporter {
         row.setPadding((int) (20 * md), 0, (int) (20 * md), 0);
 
         TextView name = new TextView(this);
-        name.setText(label);
+        name.setText(labelRes);
         name.setTextColor(0xFF9E9E9E);
         name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         row.addView(name, new android.widget.LinearLayout.LayoutParams(
@@ -2472,11 +2547,11 @@ public class MainActivity extends Activity implements IReporter {
      * same card.
      */
     private String dlRecoveryLabel(D2Status.Result est, D2Writer.Vault v) {
-        if (!est.supported) return getString(R.string.verdict_not_gated);
+        if (!est.supported) return getString(R.string.recovery_not_gated);
         if (v != null && v.ok) {
-            return getString(v.gated() ? R.string.verdict_blocked : R.string.verdict_allowed);
+            return getString(v.gated() ? R.string.recovery_blocked : R.string.recovery_allowed);
         }
-        return getString(R.string.verdict_unknown);
+        return getString(R.string.recovery_unknown);
     }
 
     /**
@@ -2486,12 +2561,10 @@ public class MainActivity extends Activity implements IReporter {
      * armed yet" and "will never be live here" is the difference between coming back later and
      * coming back never.
      */
-    private String switchName(String base, boolean live, boolean supported) {
-        if (!supported) {
-            return getString(R.string.switch_name, base, getString(R.string.suffix_no_gate));
-        }
-        return live ? base
-                : getString(R.string.switch_name, base, getString(R.string.suffix_expert));
+    private String switchName(int nameRes, boolean live, boolean supported) {
+        String base = getString(nameRes);
+        if (!supported) return getString(R.string.recovery_no_gate, base);
+        return live ? base : getString(R.string.recovery_expert, base);
     }
 
 
@@ -2503,9 +2576,33 @@ public class MainActivity extends Activity implements IReporter {
         failedRun = true;
         binding.twoStep.setFailed(true);
         binding.twoStep.setSeg1(seg1, getString(R.string.progress_failure));
-        binding.twoStep.setSeg2(1f, getString(R.string.progress_reboot), 0xFFE57373);
+        binding.twoStep.setSeg2(1f, R.string.progress_reboot, 0xFFE57373);
         binding.btnRun.setEnabled(false);
         binding.btnRun.setText(R.string.run_exploit);
+        binding.btnRun.setTextColor(0xFF6E6E6E);
+        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(0xFF1F1F1F));
+        binding.btnRun.setStrokeColor(ColorStateList.valueOf(0xFF1F1F1F));
+        setCompactButton(false, false);
+    }
+
+    /**
+     * The hook is in, the payload ran, and no su binary turned up. The bar is allowed to say the two
+     * stages went differently, so it does: the patch stage really did reach 100% - winning the
+     * /dev/df mutex is the proof of that - while the stage that brings root up never arrived.
+     *
+     * <p>The pill stays locked for the rest of the boot and {@code failedRun} records it: not as a
+     * penalty for a run that went wrong, but because that mutex is one-shot (see RootState), so a
+     * second run has nothing left to do but poll until it times out. Nothing here calls the device
+     * broken, either - a manager that binds su outside {@code D2Writer.SU_PATHS} reads exactly the
+     * same from here, and "reboot" is the right advice for that device too.
+     */
+    private void setHookedNoRootState() {
+        failedRun = true;
+        binding.twoStep.setFailed(false);
+        binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
+        binding.twoStep.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+        binding.btnRun.setEnabled(false);
+        binding.btnRun.setText(R.string.progress_reboot);
         binding.btnRun.setTextColor(0xFF6E6E6E);
         binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(0xFF1F1F1F));
         binding.btnRun.setStrokeColor(ColorStateList.valueOf(0xFF1F1F1F));
@@ -2828,39 +2925,45 @@ public class MainActivity extends Activity implements IReporter {
         // Last boot's verdict is not this run's answer.
         softRebootReportFile().delete();
         lastFailReason = null;
+        // 0 ok, 1 ksud/bootstrap error, 2 poll timeout or bad setup, 3 failed to patch files
+        // (see exp.c markers[]). Hoisted out of the try because the pill in the finally block has to
+        // weigh this verdict against what the boot itself can prove.
+        int rc = 2;
         boolean wantSoftRebootReport = false;
-        boolean success = false;
         try {
-            int rc = ExploitRunner.run(mDeCtx, this);
-            success = rc == 0 && ExploitRunner.isRooted();
-            if (!success) {
-                // 0 ok, 1 ksud/bootstrap error, 2 poll timeout or bad setup,
-                // 3 failed to patch files, 4 hook fired without root.
+            rc = ExploitRunner.run(mDeCtx, this);
+            if (rc != 0) {
                 String why = lastFailReason != null ? lastFailReason
                         : rc == 1 ? "ksud nonzero exit"
                         : rc == 2 ? "check logcat & dmesg"
-                        : rc == 4 ? "hook fired but root was not established; reboot required"
                         : "failed to patch files";
                 report("\n=== exploit failed: " + why + " ===\n");
             }
-            wantSoftRebootReport = success && autoSoftReboot;
+            wantSoftRebootReport = rc == 0 && autoSoftReboot;
         } catch (Exception e) {
             Log.e(TAG, "exploit exception", e);
             report("\nexception: " + e + "\n");
         } finally {
-            final boolean runOk = success;
+            // What the run was told (runRc) and what this boot can prove (RootState) are different
+            // evidence, and the pill has to weigh both: rc 0 is the only thing showing that ksud
+            // reported success, while /dev/df on its own shows only that the hook won its mutex.
+            final int runRc = rc;
             mMain.post(() -> {
                 running = false;
-                boolean rooted = ExploitRunner.isRooted();
-                SharedPreferences store = mDeCtx.getSharedPreferences("dfroot", MODE_PRIVATE);
-                if (rooted && runOk) {
-                    store.edit().putBoolean("last_run_success", true)
-                            .putBoolean("failed_run", false)
-                            .remove("failed_run_boot").apply();
+                boolean rooted = runRc == 0 || RootState.state() == RootState.State.ROOTED;
+                if (rooted) {
                     setRootedState(true);
-                    binding.twoStep.setSeg2(1f, getString(R.string.progress_verified), 0xFFFFFFFF);
+                    binding.twoStep.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+                } else if (RootState.hooked()) {
+                    // The hook is in and the payload ran; whatever stopped the chain sits downstream
+                    // of the mutex - which is also why the pill asks for a reboot instead of offering
+                    // a second tap that could only poll.
+                    setHookedNoRootState();
+                    report("the hook fired but no su appeared: a second run this boot cannot work,\n"
+                            + "the shellcode's mutex is already taken. Reboot to try again.\n");
                 } else {
-                    SharedPreferences.Editor failed = store.edit()
+                    SharedPreferences.Editor failed = mDeCtx
+                            .getSharedPreferences("dfroot", MODE_PRIVATE).edit()
                             .putBoolean("last_run_success", false)
                             .putBoolean("failed_run", true);
                     // Only a count that was actually read may scope the lock to
@@ -2878,7 +2981,7 @@ public class MainActivity extends Activity implements IReporter {
                 // vault behind it, and the download-mode verdict is that read. The root watch sees
                 // the same transition a beat later; asking now is what keeps the pill from
                 // describing a boot that ended minutes ago.
-                if (rooted && runOk) mExec.execute(MainActivity.this::refreshRecovery);
+                if (rooted && runRc == 0) mExec.execute(MainActivity.this::refreshRecovery);
             });
             // The soft-reboot verdict arrives seconds after the run that asked
             // for it, and it waits on its own thread rather than on mExec: that

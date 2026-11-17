@@ -25,7 +25,7 @@
             android:layout_height="56dp"
             android:contentInsetStart="0dp"
             android:contentInsetStartWithNavigation="0dp"
-            android:title="DirtyFrag"
+            android:title="@string/app_name"
             android:titleMarginStart="32dp"
             android:titleTextAppearance="@style/ToolbarTitle">
 
@@ -67,7 +67,7 @@
                 android:layout_marginStart="32dp"
                 android:background="@drawable/bg_update_pill"
                 android:clickable="true"
-                android:contentDescription="@string/update_available"
+                android:contentDescription="@string/update_available_description"
                 android:focusable="true"
                 android:visibility="gone">
 
@@ -117,7 +117,7 @@
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_odin_pill"
                 android:clickable="true"
-                android:contentDescription="@string/recovery_mode_desc"
+                android:contentDescription="@string/recovery_description"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="44dp"
@@ -231,7 +231,7 @@
                     android:id="@+id/suManagerSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/su_manager_not_selected"
+                    android:text="@string/su_manager_required"
                     android:textColor="#FF9E9E9E"
                     android:textSize="12sp" />
 
@@ -293,7 +293,7 @@
                         android:id="@+id/tvAutorunDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/autorun_desc"
+                        android:text="@string/autorun_description"
                         android:textColor="#FF9E9E9E"
                         android:textSize="12sp" />
 
@@ -333,7 +333,7 @@
                         android:id="@+id/tvRebootDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/auto_reboot_desc"
+                        android:text="@string/auto_reboot_description"
                         android:textColor="#FF9E9E9E"
                         android:textSize="12sp" />
 
@@ -381,7 +381,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/modules"
+                    android:text="@string/ksu_modules"
                     android:textColor="#FFFFFFFF"
                     android:textSize="16sp" />
 
@@ -443,7 +443,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/advanced_log_desc"
+                    android:text="@string/advanced_log_description"
                     android:textColor="#FF9E9E9E"
                     android:textSize="12sp" />
 

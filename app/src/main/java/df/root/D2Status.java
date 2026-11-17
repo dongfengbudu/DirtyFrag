@@ -67,19 +67,6 @@ final class D2Status {
             this.maintenance = maintenance;
             this.detail = detail;
         }
-
-        /** The three submenu rows, worded the way the pill means them. */
-        String lockscreenLabel(Context ctx) {
-            return ctx.getString(lockscreen ? R.string.yes : R.string.no);
-        }
-
-        String maintenanceLabel(Context ctx) {
-            return ctx.getString(maintenance ? R.string.on : R.string.off);
-        }
-
-        String deviceLabel(Context ctx) {
-            return ctx.getString(supported ? R.string.supported : R.string.unsupported);
-        }
     }
 
     /**

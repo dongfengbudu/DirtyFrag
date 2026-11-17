@@ -1,12 +1,23 @@
-# DirtyFrag (CVE-2026-43284)
-
-DirtyFrag is a hardened fork of [diabl0w/DFRoot](https://github.com/diabl0w/DFRoot). It exploits
-CVE-2026-43284 (DirtyFrag), a kernel page cache write primitive, to load a kernel module without an
-unlocked bootloader and without a custom kernel. The fork targets Samsung phones (OneUI, RKP and KDP
-hardening) and keeps upstream's SU-manager agnostic design.
+<div align="center"><img src="tools/icon-source.png" alt="DirtyFrag grenade logo" width="116" /><h1>DirtyFrag</h1> <p><strong>Root without unlocking. Gone after reboot.</strong></p><p>
+  An ephemeral Android root utility powered by <strong>CVE-2026-43284</strong>.<br />
+  Built for Samsung devices, with a <strong>One UI-inspired interface</strong>, KernelSU integration,<br />
+  and no custom kernel or unlocked bootloader required on vulnerable devices.
+</p><p <p align="center">
+  <a href="https://github.com/mitschud/DirtyFrag/releases/latest"><img src="https://img.shields.io/github/v/release/mitschud/DirtyFrag?label=Release&color=brightgreen" alt="Release"></a>
+  <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white" alt="Android 12+">
+<img src="https://img.shields.io/badge/%F0%9F%94%B5-One%20UI%209-555" alt="One UI 9">
+  <img src="https://img.shields.io/badge/SU-KernelSU-555" alt="KernelSU">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPL--2.0--only-555" alt="GPL-2.0-only">
+  </a>
+</p><p>
+  <a href="https://github.com/mitschud/DirtyFrag/releases/latest"><strong>Download APK</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/mitschud/DirtyFrag/issues">Report an issue</a>
+  &nbsp;·&nbsp; <a href="https://github.com/diabl0w/DFRoot">Upstream DFRoot</a>
+</p></div>
 
 > [!IMPORTANT]
-> Root is **ephemeral**. The kernel module, `su` and any loaded modules are gone the moment the
+Compatibility depends on the device's kernel and security patches. Root is **ephemeral**. The kernel module, `su` and any loaded modules are gone the moment the
 > device reboots. A reboot always returns the phone to a clean, unrooted state - which is also the
 > recovery path if a run goes wrong.
 
@@ -28,6 +39,15 @@ hardening) and keeps upstream's SU-manager agnostic design.
 > manager's own native library (`libksud.so`, or the randomized name used by SukiSU Ultra). A
 > manager that does not ship that daemon cannot give you root. The older advice to install a CI /
 > Actions build of the manager no longer applies.
+
+> [!NOTE]
+> Pre-release builds of `master` are not published to Releases. Take the **`DFRoot`** artifact of the
+> latest green [Build](https://github.com/mitschud/DirtyFrag/actions/workflows/build.yml) run: it is a
+> signed release build - the workflow restores the `KEYSTORE` secret into `app/keystore.jks` and runs
+> `assembleRelease` - and inside the artifact the APK is at
+> `app/build/outputs/apk/release/dirtyfrag.apk`. Tagged and untagged builds go through that same
+> keystore step, so a `master` build carries the released app's signing key and installs over it as an
+> update rather than a fresh install.
 
 A fresh install of DirtyFrag gets a new Android UID, so the grant in the manager has to be given
 again after every reinstall.
@@ -54,6 +74,10 @@ again after every reinstall.
   vendor clears that byte on its own schedule and a reboot drops DirtyFrag's root with it, so
   **Autorun Writer** asks for the same write again at every reroot
 - When a newer release is published, the headline itself becomes a lime **Update** pill - one tap from the release
+- **Simplified Chinese UI** - since 1.18 the app follows the phone's language list and answers in Chinese
+  when `Simplified Chinese` sits above English (Samsung: Settings > System > Languages, drag it up). One
+  UI 9 has no per-app switch, so that list is the only lever. The advanced log translates at display
+  only: the screen reads Chinese, the file `saveLog()` writes stays English
 - Shizuku not needed
 
 ## FAQ
@@ -91,7 +115,7 @@ re-run a "slow" run, the daemon may still be working.
 
 **Q: How do I remove root cleanly?**
 
-A: Before unrooting, use file manager with root and delete /data/adb/KernelSU, KSUD residue (NOT ADB FOLDER ITSELF)
+A: Before unrooting, use file manager with root and delete /data/adb/ksu, ksud, module residue.
 
 ## Building
 

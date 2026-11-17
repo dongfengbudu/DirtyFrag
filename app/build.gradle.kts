@@ -8,10 +8,22 @@ android {
 
     defaultConfig {
         applicationId = "df.root"
-        minSdk = 32
+        // 31, not upstream's 32. The 32 came from upstream's initial commit and nothing here needs
+        // it: nothing in the app calls an API above 31 (IpSecManager/UdpEncapsulationSocket are 28,
+        // the device-protected storage context is 24, the two splash-screen theme attributes are 31,
+        // and the log normaliser uses the Matcher overloads carried since the first API level - the
+        // API 34 ones threw NoSuchMethodError below Android 14). So 12L-only was pure loss: it kept
+        // every Android 12 phone out at install time for no reason.
+        // This widens who can INSTALL, not who can root - the module table still bottoms out at
+        // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
+        minSdk = 31
         targetSdk = 37
-        versionCode = 34
-        versionName = "1.17"
+        // 1.18 / 35, released as v1.18. The Build workflow scrapes release notes by matching the tag
+        // against the CHANGELOG heading, so this version and `## 1.18` have to agree. The version pill,
+        // the log header ExploitRunner writes and everything else read these two lines through
+        // BuildConfig, so this is the only place the identity lives.
+        versionCode = 35
+        versionName = "1.18"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -92,5 +104,5 @@ dependencies {
     // df.root (CardStackLayout, DraggableCardView, PillButton, OneUiSwitch,
     // TwoStepProgressView, BottomFadeView). appcompat, material, constraintlayout and
     // viewbinding used to sit here and pulled 40 androidx/material artifacts into the
-    // APK; the replacements are documented under "Unreleased" in CHANGELOG.md.
+    // APK; the replacements are documented under "1.17" in CHANGELOG.md.
 }

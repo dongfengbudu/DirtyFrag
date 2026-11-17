@@ -31,8 +31,15 @@ public class BootReceiver extends BroadcastReceiver implements IReporter {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (ExploitRunner.isRooted()) {
-            Log.i(TAG, "boot: already rooted, skipping");
+        // Nothing can take the shellcode's /dev/df mutex a second time (see RootState), so a run
+        // started here would only hold a wakelock while it polls nodes that cannot move. Saying
+        // "already hooked, skipping" hides the one case a user needs in logcat: a boot that was
+        // hooked and never got a root.
+        if (RootState.hooked()) {
+            Log.i(TAG, "boot: /dev/df present, "
+                    + (D2Writer.suPresent() ? "su present - already rooted this boot"
+                                           : "no su appeared - hooked this boot without root")
+                    + "; skipping, the hook cannot run twice in one boot");
             return;
         }
         Log.i(TAG, "boot: " + intent.getAction());
