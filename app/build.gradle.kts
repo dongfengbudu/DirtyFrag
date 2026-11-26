@@ -1,5 +1,7 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -69,12 +71,17 @@ android {
     }
 
     buildFeatures {
-        // No viewbinding: df.root.ActivityMainBinding is written by hand, which keeps
-        // every binding.<id> call site and drops androidx.databinding:viewbinding.
+        // No generated viewbinding: df.root.ActivityMainBinding is still hand-written.
         viewBinding = false
-        // The toolbar version pill reads BuildConfig.VERSION_NAME, so the pill
-        // can never fall behind versionName again.
+        // Compose is isolated to the Miuix settings/theme screen; the exploit screen
+        // remains the existing framework View hierarchy.
+        compose = true
+        // The toolbar version pill reads BuildConfig.VERSION_NAME.
         buildConfig = true
+    }
+
+    kotlin {
+        jvmToolchain(11)
     }
 
     externalNativeBuild {
@@ -100,9 +107,8 @@ androidComponents {
 }
 
 dependencies {
-    // Deliberately empty. The whole UI is framework widgets plus the custom views in
-    // df.root (CardStackLayout, DraggableCardView, PillButton, OneUiSwitch,
-    // TwoStepProgressView, BottomFadeView). appcompat, material, constraintlayout and
-    // viewbinding used to sit here and pulled 40 androidx/material artifacts into the
-    // APK; the replacements are documented under "1.17" in CHANGELOG.md.
+    // Miuix is used by the optional Compose settings/theme screen. The exploit screen
+    // intentionally stays on framework widgets and the custom df.root views.
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
+    implementation("androidx.activity:activity-compose:1.13.0")
 }

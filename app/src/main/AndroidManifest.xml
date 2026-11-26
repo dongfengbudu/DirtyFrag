@@ -29,6 +29,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.DirtyFrag.Settings" />
+
         <receiver
             android:name=".BootReceiver"
             android:directBootAware="true"

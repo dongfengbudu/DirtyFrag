@@ -56,10 +56,17 @@ public class MainActivity extends Activity implements IReporter {
             r -> new Thread(r, "df-manager-scan"));
     private final StringBuilder logBuffer = new StringBuilder();
     private File lastLogFile;
+    /** Sweeps the per-line log writes into one: a run prints a line at a time. */
+    private static final long LOG_SAVE_DELAY_MS = 300L;
+    private boolean logSavePending;
+    private final Runnable logSaveTask = this::saveLogNow;
+    /** BOOT_COUNT cannot change while this process is alive, so it is read once. */
+    private int bootCountCache = Integer.MIN_VALUE;
     private boolean running;
     private boolean runArmed;
     private boolean advancedLog;
     private boolean expertMode;
+    private boolean miuixTheme;
     private String exploitPhase = "";
     private int cleanupSteps;
     private float seg1;
@@ -161,29 +168,41 @@ public class MainActivity extends Activity implements IReporter {
      *  root layout would never hear the tap. */
     private View acceptOverlay;
 
+    private static final java.util.regex.Pattern BYTE_COUNTER =
+            java.util.regex.Pattern.compile("\\d+\\s*(\\u2026|\\.{3})?");
+    private static final java.util.regex.Pattern HEADER_LINE =
+            java.util.regex.Pattern.compile("^===\\s*(.*?)\\s*===$");
+
+    /** A hex file offset the native log appends to a path: "libc.so+0x6e8b0". */
+    private static final java.util.regex.Pattern HEX_OFFSET =
+            java.util.regex.Pattern.compile("\\+0x[0-9a-fA-F]+$");
+
     @Override
     public void report(String msg) {
         Log.i(TAG, msg.trim());
+        // Split once: the raw text is walked three times below (failure reason,
+        // progress, rendered log) and each pass used to allocate its own array.
+        final String[] lines = msg.split("\n", -1);
         // Keep the failure reason off the main-thread queue: runExploit() reads it
         // on the executor as soon as the native process exits, before the posted
         // UI work below is guaranteed to have run.
-        for (String line : msg.split("\n", -1)) {
+        for (String line : lines) {
             int err = line.indexOf("ERROR - ");
             if (err >= 0) lastFailReason = line.substring(err + "ERROR - ".length()).trim();
         }
         mMain.post(() -> {
             // Drive the two-step progress bar from the raw (unfiltered) lines.
-            for (String line : msg.split("\n", -1)) {
+            for (String line : lines) {
                 driveProgress(line.trim());
             }
-            for (String line : msg.split("\n", -1)) {
+            for (String line : lines) {
                 String t = line.trim();
                 // Skip empty lines to keep the log compact.
                 if (t.isEmpty()) {
                     continue;
                 }
                 // Drop byte-progress counters ("0 ?", "512 ?", ...).
-                if (t.matches("\\d+\\s*(\\u2026|\\.{3})?")) {
+                if (BYTE_COUNTER.matcher(t).matches()) {
                     continue;
                 }
                 // Drop internal patch/hook details and raw result markers: the
@@ -194,7 +213,7 @@ public class MainActivity extends Activity implements IReporter {
                     continue;
                 }
                 // Strip hex file offsets: ".../libc.so+0x6e8b0" -> ".../libc.so"
-                t = t.replaceAll("\\+0x[0-9a-fA-F]+$", "");
+                t = HEX_OFFSET.matcher(t).replaceAll("");
                 t = stripHeader(t);
                 appendLog(t);
             }
@@ -410,8 +429,7 @@ public class MainActivity extends Activity implements IReporter {
     /** "=== setup ===" -> "SETUP"; "=== exploit (patching files) ===" ->
      *  "PATCHING"; "=== exploit failed: x ===" -> "EXPLOIT FAILED: X". */
     private static String stripHeader(String t) {
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("^===\\s*(.*?)\\s*===$").matcher(t);
+        java.util.regex.Matcher m = HEADER_LINE.matcher(t);
         if (!m.matches()) return t;
         String h = m.group(1).toUpperCase(Locale.ROOT);
         // The native binary still prints "=== exploit (patching files) ===";
@@ -504,6 +522,16 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void saveLog() {
+        if (logSavePending || lastLogFile == null) return;
+        logSavePending = true;
+        mMain.postDelayed(logSaveTask, LOG_SAVE_DELAY_MS);
+    }
+
+    /** The write saveLog() schedules, and the flush every finished run ends with. */
+    private void saveLogNow() {
+        mMain.removeCallbacks(logSaveTask);
+        logSavePending = false;
+        if (lastLogFile == null) return;
         try (FileOutputStream out = new FileOutputStream(lastLogFile)) {
             out.write(logBuffer.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (IOException ignored) {
@@ -515,12 +543,14 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private int bootCount() {
+        if (bootCountCache != Integer.MIN_VALUE) return bootCountCache;
         try {
-            return android.provider.Settings.Global.getInt(getContentResolver(),
+            bootCountCache = android.provider.Settings.Global.getInt(getContentResolver(),
                     android.provider.Settings.Global.BOOT_COUNT, -1);
         } catch (Exception e) {
-            return -1;
+            bootCountCache = -1;
         }
+        return bootCountCache;
     }
 
     private String readLastLog() {
@@ -567,6 +597,10 @@ public class MainActivity extends Activity implements IReporter {
         mDeCtx = createDeviceProtectedStorageContext();
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        miuixTheme = createDeviceProtectedStorageContext()
+                .getSharedPreferences("dfroot", MODE_PRIVATE)
+                .getBoolean("ui_theme_miuix", false);
+        applyThemePalette();
         // The pill's 26%/48% box is arithmetic, not a RelativeLayout rule (see
         // applyRunPillGeometry), so it has to be put in place before the first
         // measure - otherwise the first frame shows it at wrap_content width.
@@ -836,6 +870,22 @@ public class MainActivity extends Activity implements IReporter {
             box.addView(ghRow, new android.widget.LinearLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (46 * md)));
 
+            // -- Appearance row: opens the Compose/Miuix theme switcher. --
+            TextView themeRow = new TextView(this);
+            themeRow.setBackgroundResource(R.drawable.menu_row_highlight);
+            themeRow.setText(R.string.appearance);
+            themeRow.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+            themeRow.setPadding((int) (20 * md), 0, 0, 0);
+            themeRow.setTextColor(0xFFE8E8E8);
+            themeRow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            themeRow.setOnClickListener(v2 -> {
+                v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                if (pwRef[0] != null) pwRef[0].dismiss();
+                startActivity(new Intent(this, df.root.ui.SettingsActivity.class));
+            });
+            box.addView(themeRow, new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (46 * md)));
+
             // -- Reset UI Layout row (VIS5): this slot used to hold "Remove
             //    KSU/KSUD", which never did anything useful. It now puts the
             //    cards back in the shipped order and brings back every card the
@@ -915,7 +965,7 @@ public class MainActivity extends Activity implements IReporter {
                     new android.widget.LinearLayout.LayoutParams(
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) md));
             sep2Lp.setMargins((int) (20 * md), 0, (int) (20 * md), 0);
-            box.addView(sep2, 3, sep2Lp);
+            box.addView(sep2, 4, sep2Lp);
 
             // Width: content, but at least 190dp so the popup reads properly. Measured with every
             // row in, since the longest label is the one that decides it - and the switch row now
@@ -958,6 +1008,48 @@ public class MainActivity extends Activity implements IReporter {
         // Run stays locked until an SU manager is selected (and, after a failed
         // run, until the device has been rebooted).
         updateRunButton();
+    }
+
+    /** Apply the optional Miuix-inspired palette to the existing framework screen. */
+    private void applyThemePalette() {
+        if (!miuixTheme || binding == null) return;
+        final int background = 0xFF10151B;
+        final int surface = 0xFF1C252D;
+        final int text = 0xFFE8F1F7;
+        final int secondary = 0xFFA8BAC8;
+        final int primary = 0xFF83CFFF;
+
+        binding.getRoot().setBackgroundColor(background);
+        binding.toolbar.setBackgroundColor(background);
+        binding.cardSuManager.setCardBackgroundColor(surface);
+        binding.cardBoot.setCardBackgroundColor(surface);
+        binding.cardModules.setCardBackgroundColor(surface);
+        binding.cardLog.setCardBackgroundColor(surface);
+        binding.odinPill.setBackgroundTintList(ColorStateList.valueOf(surface));
+        binding.btnKsu.setBackgroundTintList(ColorStateList.valueOf(surface));
+        binding.btnShareLog.setBackgroundTintList(ColorStateList.valueOf(surface));
+        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(primary));
+        binding.btnRun.setTextColor(0xFF071016);
+        binding.odinDot.setBackgroundTintList(ColorStateList.valueOf(primary));
+        binding.odinLabel.setTextColor(primary);
+
+        recolorText(binding.getRoot(), text, secondary);
+        binding.odinLabel.setTextColor(primary);
+        binding.updateLabel.setTextColor(0xFF071016);
+        binding.btnRun.setTextColor(0xFF071016);
+    }
+
+    private void recolorText(android.view.View view, int textColor, int secondaryColor) {
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            textView.setTextColor(textView == binding.outputView ? secondaryColor : textColor);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                recolorText(group.getChildAt(i), textColor, secondaryColor);
+            }
+        }
     }
 
     /** Expert mode off: the autorun card is inaccessible - greyed text and
@@ -1282,6 +1374,13 @@ public class MainActivity extends Activity implements IReporter {
     @Override
     protected void onResume() {
         super.onResume();
+        boolean selectedMiuix = createDeviceProtectedStorageContext()
+                .getSharedPreferences("dfroot", MODE_PRIVATE)
+                .getBoolean("ui_theme_miuix", false);
+        if (selectedMiuix != miuixTheme) {
+            recreate();
+            return;
+        }
         loadSuManagerPref();
         updateRunButton();
         startRootWatch();
@@ -1289,6 +1388,9 @@ public class MainActivity extends Activity implements IReporter {
 
     @Override
     protected void onPause() {
+        // Nothing schedules a write once the screen is gone; the last lines of a
+        // run have to be on disk before the process can be killed for a reboot.
+        saveLogNow();
         stopRootWatch();
         super.onPause();
     }
@@ -2977,6 +3079,7 @@ public class MainActivity extends Activity implements IReporter {
                     setRootedState(false);
                 }
                 updateLogVisibility();
+                saveLogNow();
                 // The root this screen just put there is the fastest chance there is to read the
                 // vault behind it, and the download-mode verdict is that read. The root watch sees
                 // the same transition a beat later; asking now is what keeps the pill from

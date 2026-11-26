@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Asks the vendor's own vaultkeeper service what the DMC vault says, and on request changes
@@ -159,11 +160,29 @@ final class D2Writer {
         String command = staged.getAbsolutePath() + " " + apk + " " + mode + " " + SYSTEM_UID;
         StringBuilder out = new StringBuilder();
         Process p = null;
+        Thread watchdog = null;
         try {
             // One stream: su's own complaint and the harness's verdict then cannot arrive out
             // of order and fill a pipe nobody is draining.
             ProcessBuilder pb = new ProcessBuilder(su, "-c", command).redirectErrorStream(true);
             p = pb.start();
+            // The deadline has to run beside the reader, not after it: a su that is waiting
+            // for an approval prompt keeps stdout open, so readLine() below never returns and
+            // the old waitFor(timeout) was only reached once the hang was already over.
+            final Process proc = p;
+            final AtomicBoolean timedOut = new AtomicBoolean(false);
+            watchdog = new Thread(() -> {
+                try {
+                    if (!proc.waitFor(timeout, TimeUnit.SECONDS)) {
+                        timedOut.set(true);
+                        proc.destroyForcibly();
+                    }
+                } catch (InterruptedException ignored) {
+                    // The process ended first; nothing to do.
+                }
+            }, "df-d2-timeout");
+            watchdog.setDaemon(true);
+            watchdog.start();
             try (BufferedReader r = new BufferedReader(
                     new InputStreamReader(p.getInputStream()))) {
                 String line;
@@ -171,8 +190,8 @@ final class D2Writer {
                     out.append(line).append('\n');
                 }
             }
-            if (!p.waitFor(timeout, TimeUnit.SECONDS)) {
-                p.destroyForcibly();
+            p.waitFor();
+            if (timedOut.get()) {
                 return new Vault(false, "timeout", -1, -1, -1, clip(out)
                         + "\nsu did not answer within " + timeout
                         + "s - approve the superuser request, then try again");
@@ -181,6 +200,8 @@ final class D2Writer {
             if (p != null) p.destroyForcibly();
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             return new Vault(false, "su-failed", -1, -1, -1, clip(out) + "\n" + e);
+        } finally {
+            if (watchdog != null) watchdog.interrupt();
         }
 
         Vault parsed = parse(out.toString());

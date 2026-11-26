@@ -31,6 +31,7 @@ SIGN_ALIAS := dirtyfrag
 LKM_SRCS    := lkm/dfroot.c lkm/Makefile
 LKM_KOS     := $(KMIS:%=app/src/main/jni/ko/dfroot-%.ko)
 APK_SRCS    := $(wildcard app/src/main/java/df/root/*.java \
+                               app/src/main/java/df/root/ui/*.kt \
                                app/src/main/java/df/d2/*.java \
                                app/src/main/jni/*.c app/src/main/jni/*.h \
                                app/src/main/jni/*.S app/src/main/jni/*.inc \
