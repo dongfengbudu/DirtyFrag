@@ -20,14 +20,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import df.root.R
 import df.root.ThemePalette
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * The appearance screen. Three choices rather than a switch: "follow the system" is the
- * state most phones want, and a two-state switch cannot express it - which is how the
- * first cut ended up dark-only.
+ * The appearance screen, built from Miuix's own components rather than laid out by hand:
+ * a [Card] at CardDefaults.CornerRadius (16dp squircle) holding [RadioButtonPreference]
+ * rows, which bring BasicComponentDefaults.InsideMargin (16dp) and the type ramp -
+ * headline1 17sp for a row's title, body2 14sp for its summary - with them.
+ *
+ * <p>Three choices rather than a switch: "follow the system" is the state most phones want,
+ * and a two-state control cannot express it. That is how the first cut ended up dark-only.
  */
 @Composable
 fun SettingsScreen(
@@ -35,8 +40,6 @@ fun SettingsScreen(
     onChoiceChanged: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
-    // Stateless on purpose: the activity owns the choice, because the same value also
-    // picks the colour scheme this very screen is drawn in.
     val colors = MiuixTheme.colorScheme
 
     Column(
@@ -44,105 +47,67 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(colors.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(bottom = 24.dp),
     ) {
+        // The header: a page title at TextStyles.title3 (20sp), with the dismiss action
+        // set in the accent the way a Miuix bar sets its action.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 26.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = stringResource(R.string.appearance_title),
                 color = colors.onBackground,
-                fontSize = 24.sp,
+                fontSize = 20.sp,
             )
             Text(
                 text = stringResource(R.string.appearance_done),
                 color = colors.primary,
+                fontSize = 17.sp,
                 modifier = Modifier
-                    .padding(8.dp)
-                    .clickable(onClick = onBack),
+                    .clickable(onClick = onBack)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
-        Spacer(Modifier.height(18.dp))
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = colors.surface,
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = stringResource(R.string.appearance_theme),
-                    color = colors.onSurface,
-                    fontSize = 18.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.appearance_theme_description),
-                    color = colors.onSurfaceVariantSummary,
-                    fontSize = 14.sp,
-                )
-            }
+        // SmallTitleDefaults.InsideMargin: a group label sits 28dp in, 8dp down.
+        Text(
+            text = stringResource(R.string.appearance_theme),
+            color = colors.onBackgroundVariant,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 8.dp),
+        )
+
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            RadioButtonPreference(
+                title = stringResource(R.string.appearance_light),
+                summary = stringResource(R.string.appearance_light_summary),
+                selected = choice == ThemePalette.APPEARANCE_LIGHT,
+                onClick = { onChoiceChanged(ThemePalette.APPEARANCE_LIGHT) },
+            )
+            RadioButtonPreference(
+                title = stringResource(R.string.appearance_dark),
+                summary = stringResource(R.string.appearance_dark_summary),
+                selected = choice == ThemePalette.APPEARANCE_DARK,
+                onClick = { onChoiceChanged(ThemePalette.APPEARANCE_DARK) },
+            )
+            RadioButtonPreference(
+                title = stringResource(R.string.appearance_system),
+                summary = stringResource(R.string.appearance_system_summary),
+                selected = choice == ThemePalette.APPEARANCE_SYSTEM,
+                onClick = { onChoiceChanged(ThemePalette.APPEARANCE_SYSTEM) },
+            )
         }
 
         Spacer(Modifier.height(12.dp))
-
-        ChoiceRow(
-            label = stringResource(R.string.appearance_system),
-            selected = choice == ThemePalette.APPEARANCE_SYSTEM,
-            onClick = { onChoiceChanged(ThemePalette.APPEARANCE_SYSTEM) },
-        )
-        Spacer(Modifier.height(8.dp))
-        ChoiceRow(
-            label = stringResource(R.string.appearance_light),
-            selected = choice == ThemePalette.APPEARANCE_LIGHT,
-            onClick = { onChoiceChanged(ThemePalette.APPEARANCE_LIGHT) },
-        )
-        Spacer(Modifier.height(8.dp))
-        ChoiceRow(
-            label = stringResource(R.string.appearance_dark),
-            selected = choice == ThemePalette.APPEARANCE_DARK,
-            onClick = { onChoiceChanged(ThemePalette.APPEARANCE_DARK) },
-        )
-
-        Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.appearance_behavior),
-            color = colors.onSurfaceVariantSummary,
+            color = colors.onBackgroundVariant,
             fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
-    }
-}
-
-/** One selectable appearance: a card that lights up its accent when it is the choice. */
-@Composable
-private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = if (selected) colors.primaryContainer else colors.surface,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = label,
-                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                fontSize = 16.sp,
-            )
-            if (selected) {
-                Text(
-                    text = "✓",
-                    color = colors.onPrimaryContainer,
-                    fontSize = 16.sp,
-                )
-            }
-        }
     }
 }

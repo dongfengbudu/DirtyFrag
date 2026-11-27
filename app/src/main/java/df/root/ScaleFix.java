@@ -14,8 +14,8 @@ import android.util.Log;
  * wide) with One UI screen zoom one step left of default, which puts the panel
  * at 450 dpi instead of its factory 480. That is a width of 1080 / (450 / 160)
  * = 384 dp. The layout then mixes percentages with fixed dp: the Run pill is
- * 48% of the parent minus a fixed 66dp (KSU_GAP_DP + KSU_CIRCLE_DP), and the
- * toolbar, the 54dp circles and the 32dp title margin are fixed dp holding sp
+ * 48% of the parent minus a fixed 52dp (KSU_GAP_DP + KSU_CIRCLE_DP), and the
+ * toolbar, the 40dp buttons and the 26dp title margin are fixed dp holding sp
  * text. A percentage and a dp only agree at one screen width in dp, so the
  * moment the width moves the pill allowance is wrong, the toolbar title with
  * its version pill clips, and the SU-manager label gets cut out of its pill.

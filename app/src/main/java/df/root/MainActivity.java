@@ -76,11 +76,12 @@ public class MainActivity extends Activity implements IReporter {
     private int cleanupSteps;
     private float seg1;
     private float pillPercent = 0.48f;
-    /** SU-manager launcher geometry: a 54dp circle with a 12dp gap to the Run
-     *  pill while a run is in flight; once root is verified the circle morphs
-     *  into a pill as wide as the shrunken Run pill (setCompactButton +
-     *  morphKsuToPill). Matches the share circle's 54dp on the left. */
-    private static final float KSU_CIRCLE_DP = 54f;
+    /** SU-manager launcher geometry: a 40dp squircle - ButtonDefaults.MinHeight, the
+     *  same height the Run pill grew out of - with a 12dp gap to it while a run is in
+     *  flight; once root is verified the launcher morphs into a pill as wide as the
+     *  shrunken Run pill (setCompactButton + morphKsuToPill). Matches the share button
+     *  on the left. */
+    private static final float KSU_CIRCLE_DP = MiuixSpec.BUTTON_HEIGHT_DP;
     private static final float KSU_GAP_DP = 12f;
     /** The Run pill's left inset: what the 26% vertical guideline used to say. */
     private static final float PILL_INSET_FRACTION = 0.26f;
@@ -1053,18 +1054,22 @@ public class MainActivity extends Activity implements IReporter {
         binding.cardModules.applyPalette(palette);
         binding.cardLog.applyPalette(palette);
 
+        makeSquircleChip(binding.odinPill);
         binding.odinPill.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
         binding.odinDot.setBackgroundTintList(ColorStateList.valueOf(palette.textDisabled));
         binding.odinLabel.setTextColor(palette.onSurface);
 
         // The overflow button's circle is the same module as the Odin pill beside it, so
         // it takes the same role - otherwise a white screen keeps one dark chip.
+        makeSquircleChip(binding.btnMenu);
         binding.btnMenu.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
         binding.btnMenu.setImageTintList(ColorStateList.valueOf(palette.onSurface));
 
+        makeSquircleChip(binding.btnKsu);
         binding.btnKsu.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
         binding.ksuChevron.setImageTintList(ColorStateList.valueOf(palette.textDisabled));
         binding.ksuLabel.setTextColor(palette.onSurfaceHigh);
+        makeSquircleChip(binding.btnShareLog);
         binding.btnShareLog.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
         binding.btnShareLog.setImageTintList(ColorStateList.valueOf(palette.textDisabled));
 
@@ -1109,6 +1114,23 @@ public class MainActivity extends Activity implements IReporter {
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));
         w.setStatusBarColor(palette.barBackground);
         w.setNavigationBarColor(palette.barBackground);
+    }
+
+    /**
+     * Turn one of the toolbar chips into a Miuix squircle surface. The XML drawables these
+     * views shipped with are capsules and ovals; a Miuix chip is a squircle of the button's
+     * own corner radius, so the shape is installed here and the press wash moves to the
+     * foreground - which is also what lets the existing setBackgroundTintList calls keep
+     * recolouring the fill when the state changes.
+     */
+    private void makeSquircleChip(View view) {
+        float d = getResources().getDisplayMetrics().density;
+        float r = MiuixSpec.BUTTON_RADIUS_DP * d;
+        view.setBackground(new SquircleDrawable(r, palette.surfaceHigh));
+        view.setForeground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(palette.dark ? 0x4DFFFFFF : 0x332E2E33),
+                null,
+                new SquircleDrawable(r, 0xFFFFFFFF)));
     }
 
     /**
@@ -2862,7 +2884,7 @@ public class MainActivity extends Activity implements IReporter {
      *  restores the full-width pill. */
     private void setCompactButton(boolean compact, boolean ksuLit) {
         // Fresh pill: 48% wide starting 26% in from the parent's left edge → right
-        // edge at 74%. Compact: pill + 12dp gap + 54dp circle must occupy the same
+        // edge at 74%. Compact: pill + 12dp gap + the square button must occupy the same
         // 48% total (left edge pinned), so pill = 48% - extras.
         float measured = ((View) binding.btnRun.getParent()).getWidth();
         if (measured <= 0) measured = getResources().getDisplayMetrics().widthPixels;

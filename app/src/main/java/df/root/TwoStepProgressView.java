@@ -174,8 +174,9 @@ public class TwoStepProgressView extends View {
         // NOTE: setTextSize must happen BEFORE reading ascent(), otherwise the
         // first draw uses default-size metrics and the label jumps on the
         // next render (e.g. after returning from the background).
-        textPaint.setTextSize(15 * d);
-        float ty = barH + 15 * d - textPaint.ascent();
+        // TextStyles.footnote1: the bar's labels are footnotes, not body text.
+        textPaint.setTextSize(MiuixSpec.TEXT_FOOTNOTE1_SP * d);
+        float ty = barH + MiuixSpec.TEXT_FOOTNOTE1_SP * d - textPaint.ascent();
         // Labels grey out together with the bars once Verified settles; both
         // turn red in failure mode.
         textPaint.setColor(mixColor(failed ? failedColor : labelColor,

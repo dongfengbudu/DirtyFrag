@@ -112,5 +112,9 @@ dependencies {
     // Miuix is used by the optional Compose settings/theme screen. The exploit screen
     // intentionally stays on framework widgets and the custom df.root views.
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
+    // The preference components (RadioButtonPreference, HorizontalDivider, the row metric
+    // defaults) are what the appearance screen is built from - a settings list should be a
+    // Miuix settings list, not hand-laid-out rows beside one.
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.4")
     implementation("androidx.activity:activity-compose:1.13.0")
 }

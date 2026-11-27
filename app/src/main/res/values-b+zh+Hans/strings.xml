@@ -13,6 +13,10 @@
     <string name="appearance_theme">主题</string>
     <string name="appearance_theme_description">选择应用的显示方式。</string>
     <string name="appearance_system">跟随系统</string>
+    <string name="appearance_light_summary">始终使用浅色配色</string>
+    <string name="appearance_dark_summary">始终使用深色配色</string>
+    <string name="appearance_system_summary">跟随手机的日间／夜间设置</string>
+
     <string name="appearance_light">浅色</string>
     <string name="appearance_dark">深色</string>
     <string name="appearance_behavior">无论使用哪套主题，提权控制和设备保护设置的行为都不变。</string>
