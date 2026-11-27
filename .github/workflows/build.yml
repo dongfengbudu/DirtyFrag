@@ -106,10 +106,23 @@ jobs:
 
       - name: Build DFRoot APK
         run: |
+          set +e
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            ./gradlew :app:assembleDebug
+            ./gradlew :app:assembleDebug 2>&1 | tee /tmp/gradle.log
           else
-            ./gradlew :app:assembleRelease
+            ./gradlew :app:assembleRelease 2>&1 | tee /tmp/gradle.log
+          fi
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            # Put the compiler's own words in the annotations: reading the raw job log needs
+            # the actions:read scope, but annotations are readable with plain repo access -
+            # so a build that breaks is diagnosable from anywhere, not just the web UI.
+            grep -aE '^(e: |w: .*error)|error:|e: file|FAILURE:|What went wrong|Caused by:|> Task .* FAILED|Missing class' /tmp/gradle.log \
+              | head -60 | while IFS= read -r line; do
+                echo "::error::${line}"
+              done
+            echo "::error::gradle exited ${rc}"
+            exit "$rc"
           fi
 
       - name: Stage release asset
