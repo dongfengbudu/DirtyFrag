@@ -1,6 +1,10 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    // No org.jetbrains.kotlin.android here, and that is not an oversight: AGP 9 compiles Kotlin
+    // itself (built-in Kotlin), and the standalone kotlin-android plugin is incompatible with AGP
+    // 9's new DSL - applying it fails configuration with "is no longer required for Kotlin
+    // support since AGP 9.0". The Compose compiler plugin is a separate artifact and is still
+    // required, built-in Kotlin included.
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -62,6 +66,8 @@ android {
     }
 
     compileOptions {
+        // Built-in Kotlin takes its jvmTarget from targetCompatibility, so this is the only place
+        // the bytecode level is written down - no kotlin { } block needed.
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -78,10 +84,6 @@ android {
         compose = true
         // The toolbar version pill reads BuildConfig.VERSION_NAME.
         buildConfig = true
-    }
-
-    kotlin {
-        jvmToolchain(11)
     }
 
     externalNativeBuild {
