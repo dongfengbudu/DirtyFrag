@@ -1138,14 +1138,11 @@ public class MainActivity extends Activity implements IReporter {
      * drawable/popup_bg, because that drawable's fill is a literal: a popup opened after
      * the owner picked the light ramp would still be a dark card on a white screen.
      */
-    private android.graphics.drawable.GradientDrawable popupBackground() {
+    private SquircleDrawable popupBackground() {
         float md = getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable bg =
-                new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(26 * md);
-        bg.setColor(palette.popupBackground);
-        return bg;
+        // CardDefaults.CornerRadius: a popup is a card that happens to float, so it takes
+        // the card's squircle rather than a OneUI 26dp circle.
+        return new SquircleDrawable(MiuixSpec.CARD_RADIUS_DP * md, palette.popupBackground);
     }
 
     /**

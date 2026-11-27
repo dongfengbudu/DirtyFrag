@@ -17,7 +17,7 @@
     <string name="appearance_system">Follow system</string>
     <string name="appearance_light_summary">Always the light colour scheme</string>
     <string name="appearance_dark_summary">Always the dark colour scheme</string>
-    <string name="appearance_system_summary">Match the phone&#39;s day and night setting</string>
+    <string name="appearance_system_summary">Match the phone\'s day and night setting</string>
 
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
