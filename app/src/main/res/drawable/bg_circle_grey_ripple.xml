@@ -4,10 +4,10 @@
      #1F1F1F matches the Rooted pill / unlit KernelSU circle. Ripple is the
      same 30% mid-grey as every other highlight - no white flash. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#4D6E6E6E">
+    android:color="@color/df_row_ripple">
     <item>
         <shape android:shape="oval">
-            <solid android:color="#FF1F1F1F" />
+            <solid android:color="@color/df_surface_high" />
         </shape>
     </item>
 </ripple>

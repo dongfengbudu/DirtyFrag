@@ -48,6 +48,10 @@ public class DraggableCardView extends FrameLayout {
 
     private int strokeColor = HELD_STROKE;
     private int strokeWidth;
+    /** The fills the current theme wants, so setHeld() recolours into them rather than
+     *  into the shipped dark pair. See applyPalette. */
+    private int restBg = REST_BG;
+    private int heldBg = HELD_BG;
 
     private boolean held, dimmed, pushed;
     private boolean hideable = true;
@@ -91,14 +95,28 @@ public class DraggableCardView extends FrameLayout {
         super.setBackground(shape);
     }
 
-    /** Held = lifted card: shaded white fill + thin white outline (VIS1.3). */
+    /** Held = lifted card: shaded fill + thin outline (VIS1.3). */
     public void setHeld(boolean held) {
         if (this.held == held) return;
         this.held = held;
-        shape.setColor(held ? HELD_BG : REST_BG);
+        shape.setColor(held ? heldBg : restBg);
         strokeWidth = held ? maxStroke : 0;
         shape.setStroke(strokeWidth, strokeColor);
         setTranslationZ(held ? liftZ : 0f);
+        invalidate();
+    }
+
+    /**
+     * Repaint this card in a theme's colours. The rest and held fills are kept, because
+     * setHeld() runs long after this and would otherwise put the shipped dark grey back
+     * the moment a card is picked up.
+     */
+    public void applyPalette(ThemePalette p) {
+        restBg = p.cardRest;
+        heldBg = p.cardHeld;
+        strokeColor = p.cardStroke;
+        shape.setColor(held ? heldBg : restBg);
+        shape.setStroke(strokeWidth, strokeColor);
         invalidate();
     }
 
@@ -132,7 +150,8 @@ public class DraggableCardView extends FrameLayout {
 
     /** Kept for parity with MaterialCardView in case a card ever wants its own colour. */
     public void setCardBackgroundColor(int color) {
-        shape.setColor(color);
+        restBg = color;
+        if (!held) shape.setColor(color);
         invalidate();
     }
 

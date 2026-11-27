@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark ramp, mirroring ThemePalette.dark(). Only the roles that differ are
+         listed; anything absent inherits the light value, which is never what a dark
+         screen wants, so every role is spelled out here. -->
+    <color name="df_window_background">#FF1B1B1D</color>
+    <color name="df_surface">#FF242424</color>
+    <color name="df_surface_high">#FF323234</color>
+    <color name="df_text_primary">#FFF2F2F2</color>
+    <color name="df_text_secondary">#FFB8B8B8</color>
+    <color name="df_text_disabled">#FF8A8A8A</color>
+    <color name="df_accent">#FF277AF7</color>
+    <color name="df_on_accent">#FFFFFFFF</color>
+    <color name="df_outline">#FF404040</color>
+    <!-- Ink on the lime Update capsule: dark on both ramps, because the
+         capsule itself stays lime. -->
+    <color name="df_update_ink">#FF101418</color>
+    <color name="df_divider">#FF393939</color>
+
+    <color name="df_control_highlight">#4D6E6E6E</color>
+    <color name="df_row_ripple">#4D6E6E6E</color>
+</resources>

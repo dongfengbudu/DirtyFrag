@@ -20,9 +20,13 @@ public class OneUiSwitch extends View {
     private static final float TRACK_W = 46f, TRACK_H = 28f;
     private static final float THUMB_D = 21f, MARGIN = 3.5f;
 
-    // Colors (strictly neutral grey - monochrome UI)
+    // The shipped dark pair, used until a theme calls applyPalette.
     private static final int ON_TRACK = 0xFFC9C9C9,  ON_THUMB = 0xFF141414;
     private static final int OFF_TRACK = 0xFF2E2E2E, OFF_THUMB = 0xFF8E8E8E;
+
+    // Colors (roles filled in by applyPalette)
+    private int onTrack = ON_TRACK, onThumb = ON_THUMB;
+    private int offTrack = OFF_TRACK, offThumb = OFF_THUMB;
 
     private static final long ANIM_MS = 160;
 
@@ -79,6 +83,18 @@ public class OneUiSwitch extends View {
         listener = l;
     }
 
+    /**
+     * Track and thumb colours for a theme. A disabled switch keeps the off look, so only
+     * these four roles are needed - see onDraw.
+     */
+    public void applyPalette(ThemePalette p) {
+        onTrack = p.switchOnTrack;
+        onThumb = p.switchOnThumb;
+        offTrack = p.switchOffTrack;
+        offThumb = p.switchOffThumb;
+        invalidate();
+    }
+
     private void animateTo(float target) {
         animate().cancel();
         ValueAnimator a = ValueAnimator.ofFloat(progress, target);
@@ -115,8 +131,8 @@ public class OneUiSwitch extends View {
 
         // Track colors fade between states; disabled renders the OFF look.
         boolean on = checked;
-        int trackCol = on ? ON_TRACK : OFF_TRACK;
-        int thumbCol = on ? ON_THUMB : OFF_THUMB;
+        int trackCol = on ? onTrack : offTrack;
+        int thumbCol = on ? onThumb : offThumb;
         trackPaint.setColor(trackCol);
         thumbPaint.setColor(thumbCol);
 

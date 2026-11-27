@@ -2,4 +2,29 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!--
+      The light ramp, mirroring ThemePalette.light(). These resources exist so the layout
+      and the theme have one vocabulary, and so values-night/colors.xml can swap the whole
+      ramp for the dark one. They only have to be right for the first frame and the splash:
+      MainActivity repaints every view from ThemePalette once it starts, which is where the
+      owner's own appearance choice is honoured.
+    -->
+    <color name="df_window_background">#FFF4F4F6</color>
+    <color name="df_surface">#FFFFFFFF</color>
+    <color name="df_surface_high">#FFF0F0F3</color>
+    <color name="df_text_primary">#FF111114</color>
+    <color name="df_text_secondary">#FF5B5B62</color>
+    <color name="df_text_disabled">#FF75757F</color>
+    <color name="df_accent">#FF2B6FD8</color>
+    <color name="df_on_accent">#FFFFFFFF</color>
+    <color name="df_outline">#FFD9D9DE</color>
+    <!-- Ink on the lime Update capsule: dark on both ramps, because the
+         capsule itself stays lime. -->
+    <color name="df_update_ink">#FF101418</color>
+    <color name="df_divider">#FFE4E4E9</color>
+
+    <!-- Press highlights: a neutral wash that reads on both ramps. -->
+    <color name="df_control_highlight">#332E2E33</color>
+    <color name="df_row_ripple">#332E2E33</color>
 </resources>

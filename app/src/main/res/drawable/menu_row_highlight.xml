@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Grey press-highlight for submenu rows, rounded like the popup card.
-     Content matches the popup background: invisible at rest, opaque so the ripple always draws. -->
+<!-- Press highlight for a popup row or submenu row, rounded like the popup card.
+     Nothing is painted at rest: the popup's own card supplies the fill, which is
+     the point - an opaque #1C1C1C here used to match the dark popup by luck, and
+     turned into a dark brick the moment the popup itself went light. The white
+     shape is only the ripple MASK, exactly like card_row_ripple. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#4D6E6E6E">
-    <item>
+    android:color="@color/df_row_ripple">
+    <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <corners android:radius="20dp" />
-            <solid android:color="#FF1C1C1C" />
+            <solid android:color="#FFFFFFFF" />
         </shape>
     </item>
 </ripple>

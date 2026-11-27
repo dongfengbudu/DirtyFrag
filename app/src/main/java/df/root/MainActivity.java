@@ -66,7 +66,12 @@ public class MainActivity extends Activity implements IReporter {
     private boolean runArmed;
     private boolean advancedLog;
     private boolean expertMode;
-    private boolean miuixTheme;
+    /** The appearance currently painted. Read by every state setter so a repaint asks the
+     *  theme instead of writing the shipped greys back over it. See applyThemePalette. */
+    private ThemePalette palette = ThemePalette.dark();
+    private int appearanceChoice = ThemePalette.APPEARANCE_SYSTEM;
+    /** An appearance change that arrived while a run was in flight. See onResume. */
+    private boolean themeRefreshPending;
     private String exploitPhase = "";
     private int cleanupSteps;
     private float seg1;
@@ -288,28 +293,28 @@ public class MainActivity extends Activity implements IReporter {
         // v4.0 renamed every marker and dropped the "env adopted" / "partitions set
         // ro" confirmations, so these steps are re-keyed to the new table.
         if (t.startsWith("kernel module: launching bootstrap")) {
-            setSeg2(0.14f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.14f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.startsWith("bootstrap: loading app preferences file")) {
-            setSeg2(0.28f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.28f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.startsWith("bootstrap: cloning zygote env")
                 || t.startsWith("bootstrap: WARNING - clone zygote env failed")) {
-            setSeg2(0.42f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.42f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.startsWith("bootstrap: setting partitions ro")
                 || t.startsWith("bootstrap: WARNING - set partitions ro failed")) {
-            setSeg2(0.57f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.57f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.startsWith("bootstrap: disabling ksu modules")) {
-            setSeg2(0.71f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.71f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.startsWith("bootstrap: starting SU daemon")) {
-            setSeg2(0.85f, R.string.progress_verification, 0xFFFFFFFF);
+            setSeg2(0.85f, R.string.progress_verification, palette.progressLabel);
         }
         if (t.equals("ksud start: SUCCESS")) {
             setSeg1(1f);
-            setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+            setSeg2(1f, R.string.progress_verified, palette.progressLabel);
         }
         if (exploitPhase.equals("cleanup") && t.startsWith("restoring")) {
             cleanupSteps++;
@@ -459,9 +464,9 @@ public class MainActivity extends Activity implements IReporter {
         if (isHeader(line)) {
             ss.setSpan(new StyleSpan(Typeface.BOLD), 0, ss.length(), 0);
             ss.setSpan(new RelativeSizeSpan(1.3f), 0, ss.length(), 0);
-            ss.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 0, ss.length(), 0);
+            ss.setSpan(new ForegroundColorSpan(palette.onBackground), 0, ss.length(), 0);
         } else {
-            ss.setSpan(new ForegroundColorSpan(0xFFB3B3B3), 0, ss.length(), 0);
+            ss.setSpan(new ForegroundColorSpan(palette.textSecondary), 0, ss.length(), 0);
         }
         return ss;
     }
@@ -597,9 +602,9 @@ public class MainActivity extends Activity implements IReporter {
         mDeCtx = createDeviceProtectedStorageContext();
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        miuixTheme = createDeviceProtectedStorageContext()
+        appearanceChoice = createDeviceProtectedStorageContext()
                 .getSharedPreferences("dfroot", MODE_PRIVATE)
-                .getBoolean("ui_theme_miuix", false);
+                .getInt(ThemePalette.PREF_APPEARANCE, ThemePalette.APPEARANCE_SYSTEM);
         applyThemePalette();
         // The pill's 26%/48% box is arithmetic, not a RelativeLayout rule (see
         // applyRunPillGeometry), so it has to be put in place before the first
@@ -684,17 +689,25 @@ public class MainActivity extends Activity implements IReporter {
                 // is the framework call and does the same job for a res/font entry.
                 base = getResources().getFont(R.font.inter_vf);
             } catch (RuntimeException notAFont) {
-                // leave base null and fall through to the check below
+                // leave base null and use the platform face
             }
-            if (base == null) return;
-            Typeface bold = Typeface.create(base, 700, false);
-            binding.odinLabel.setTypeface(bold);
-            binding.updateLabel.setTypeface(bold);
+            Typeface bold = base != null ? Typeface.create(base, 700, false) : null;
+            if (bold != null) {
+                binding.odinLabel.setTypeface(bold);
+                binding.updateLabel.setTypeface(bold);
+            }
+            // The title view is found whether or not the bundled face loaded: the colour
+            // and the headline width both matter, and the old early return skipped them
+            // on any device where res/font failed to open.
             for (int i = 0; i < binding.toolbar.getChildCount(); i++) {
                 View child = binding.toolbar.getChildAt(i);
                 if (child instanceof TextView) {
                     titleView = (TextView) child;
-                    titleView.setTypeface(bold);
+                    if (bold != null) titleView.setTypeface(bold);
+                    // The themed ink for the headline. Without this the title keeps the
+                    // attr the theme handed it, which follows the system rather than the
+                    // appearance the owner picked.
+                    titleView.setTextColor(palette.onBackground);
                     // Measured with the title's own paint, after its own typeface has
                     // been set, because that is the combination the headline renders
                     // in - and the update pill has to be exactly this wide to cover it.
@@ -780,10 +793,10 @@ public class MainActivity extends Activity implements IReporter {
             // also keeps the bar from contradicting the pill: the setFailedState() branch below
             // relabels the pill "Run exploit", while the boot block above settled it on "Reboot".
             binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
-            binding.twoStep.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+            binding.twoStep.setSeg2(1f, R.string.progress_no_su, palette.error);
         } else if (rootedNow || (lastSuccess && !lastFailed)) {
             binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
-            binding.twoStep.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+            binding.twoStep.setSeg2(1f, R.string.progress_verified, palette.progressLabel);
         } else if (lastFailed) {
             setFailedState();
         }
@@ -802,10 +815,12 @@ public class MainActivity extends Activity implements IReporter {
             running = true;
             binding.btnRun.setEnabled(false);
             binding.btnRun.setText(R.string.running);
-            // Same dark greyed-out styling as the Rooted state.
-            binding.btnRun.setTextColor(0xFF6E6E6E);
-            binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(0xFF1F1F1F));
-            binding.btnRun.setStrokeColor(ColorStateList.valueOf(0xFF1F1F1F));
+            // Same greyed-out styling as the Rooted state, in the theme's own colours.
+            binding.btnRun.setTextColor(palette.pillTextDisabled);
+            binding.btnRun.setBackgroundTintList(
+                    ColorStateList.valueOf(palette.pillFillDisabled));
+            binding.btnRun.setStrokeColor(
+                    ColorStateList.valueOf(palette.pillStrokeDisabled));
             binding.outputView.setText("");
             logBuffer.setLength(0);
             if (lastLogFile.exists()) lastLogFile.delete();
@@ -852,7 +867,7 @@ public class MainActivity extends Activity implements IReporter {
 
             android.widget.LinearLayout box = new android.widget.LinearLayout(this);
             box.setOrientation(android.widget.LinearLayout.VERTICAL);
-            box.setBackgroundResource(R.drawable.popup_bg);
+            box.setBackground(popupBackground());
             box.setPadding(0, (int) (6 * md), 0, (int) (6 * md));
 
             // -- Open Github Page row --
@@ -861,7 +876,7 @@ public class MainActivity extends Activity implements IReporter {
             ghRow.setText(R.string.open_github);
             ghRow.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             ghRow.setPadding((int) (20 * md), 0, 0, 0);
-            ghRow.setTextColor(0xFFE8E8E8);
+            ghRow.setTextColor(palette.rowText);
             ghRow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             ghRow.setOnClickListener(v2 -> {
                 v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -876,7 +891,7 @@ public class MainActivity extends Activity implements IReporter {
             themeRow.setText(R.string.appearance);
             themeRow.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             themeRow.setPadding((int) (20 * md), 0, 0, 0);
-            themeRow.setTextColor(0xFFE8E8E8);
+            themeRow.setTextColor(palette.rowText);
             themeRow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             themeRow.setOnClickListener(v2 -> {
                 v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -900,7 +915,7 @@ public class MainActivity extends Activity implements IReporter {
             rlRow.setText(R.string.reset_ui_layout);
             rlRow.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             rlRow.setPadding((int) (20 * md), 0, 0, 0);
-            rlRow.setTextColor(0xFFE8E8E8);
+            rlRow.setTextColor(palette.rowText);
             rlRow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             rlRow.setOnClickListener(v2 -> {
                 v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -928,11 +943,15 @@ public class MainActivity extends Activity implements IReporter {
             exRow.setBackgroundResource(R.drawable.menu_row_highlight);
             TextView exText = new TextView(this);
             exText.setText(R.string.expert_mode);
-            exText.setTextColor(0xFFE8E8E8);
+            exText.setTextColor(palette.rowText);
             exText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             exRow.addView(exText, new android.widget.LinearLayout.LayoutParams(
                     0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             OneUiSwitch exSwitch = new OneUiSwitch(this);
+            // Built at open time, so it never went through applyThemePalette:
+            // without this the overflow menu's switch kept the shipped dark pair
+            // and drew a near-black track on a white popup.
+            exSwitch.applyPalette(palette);
             // A state being displayed, not one changed under a finger: a menu that opens with the
             // thumb sliding in is the view claiming a finger moved it before there was one.
             exSwitch.setCheckedQuiet(expertMode);
@@ -957,10 +976,10 @@ public class MainActivity extends Activity implements IReporter {
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) md));
             sepLp.setMargins((int) (20 * md), 0, (int) (20 * md), 0);
             android.view.View sep1 = new android.view.View(this);
-            sep1.setBackgroundColor(0xFF3F3F3F);
+            sep1.setBackgroundColor(palette.divider);
             box.addView(sep1, 1, sepLp);
             android.view.View sep2 = new android.view.View(this);
-            sep2.setBackgroundColor(0xFF3F3F3F);
+            sep2.setBackgroundColor(palette.divider);
             android.widget.LinearLayout.LayoutParams sep2Lp =
                     new android.widget.LinearLayout.LayoutParams(
                             android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) md));
@@ -1010,44 +1029,131 @@ public class MainActivity extends Activity implements IReporter {
         updateRunButton();
     }
 
-    /** Apply the optional Miuix-inspired palette to the existing framework screen. */
+    /**
+     * The one place the screen is painted. Every colour the activity writes outside this
+     * method is a colour this method already set, or a state the state setters ask the
+     * palette for - so switching appearance cannot leave a control behind, and a run that
+     * finishes does not repaint the Run pill in the old grey.
+     */
     private void applyThemePalette() {
-        if (!miuixTheme || binding == null) return;
-        final int background = 0xFF10151B;
-        final int surface = 0xFF1C252D;
-        final int text = 0xFFE8F1F7;
-        final int secondary = 0xFFA8BAC8;
-        final int primary = 0xFF83CFFF;
+        if (binding == null) return;
+        palette = ThemePalette.current(this);
 
-        binding.getRoot().setBackgroundColor(background);
-        binding.toolbar.setBackgroundColor(background);
-        binding.cardSuManager.setCardBackgroundColor(surface);
-        binding.cardBoot.setCardBackgroundColor(surface);
-        binding.cardModules.setCardBackgroundColor(surface);
-        binding.cardLog.setCardBackgroundColor(surface);
-        binding.odinPill.setBackgroundTintList(ColorStateList.valueOf(surface));
-        binding.btnKsu.setBackgroundTintList(ColorStateList.valueOf(surface));
-        binding.btnShareLog.setBackgroundTintList(ColorStateList.valueOf(surface));
-        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(primary));
-        binding.btnRun.setTextColor(0xFF071016);
-        binding.odinDot.setBackgroundTintList(ColorStateList.valueOf(primary));
-        binding.odinLabel.setTextColor(primary);
+        // The window chrome first: the theme's own colours follow the system, and with an
+        // explicit appearance they can disagree with it - a light screen under a night
+        // status bar is a seam across the top of the app. These are best-effort: Android 15
+        // and later run edge-to-edge and ignore them, which is why nothing depends on them.
+        applyWindowChrome();
 
-        recolorText(binding.getRoot(), text, secondary);
-        binding.odinLabel.setTextColor(primary);
-        binding.updateLabel.setTextColor(0xFF071016);
-        binding.btnRun.setTextColor(0xFF071016);
+        binding.getRoot().setBackgroundColor(palette.background);
+        binding.toolbar.setBackgroundColor(palette.barBackground);
+
+        binding.cardSuManager.applyPalette(palette);
+        binding.cardBoot.applyPalette(palette);
+        binding.cardModules.applyPalette(palette);
+        binding.cardLog.applyPalette(palette);
+
+        binding.odinPill.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
+        binding.odinDot.setBackgroundTintList(ColorStateList.valueOf(palette.textDisabled));
+        binding.odinLabel.setTextColor(palette.onSurface);
+
+        // The overflow button's circle is the same module as the Odin pill beside it, so
+        // it takes the same role - otherwise a white screen keeps one dark chip.
+        binding.btnMenu.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
+        binding.btnMenu.setImageTintList(ColorStateList.valueOf(palette.onSurface));
+
+        binding.btnKsu.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
+        binding.ksuChevron.setImageTintList(ColorStateList.valueOf(palette.textDisabled));
+        binding.ksuLabel.setTextColor(palette.onSurfaceHigh);
+        binding.btnShareLog.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
+        binding.btnShareLog.setImageTintList(ColorStateList.valueOf(palette.textDisabled));
+
+        binding.updateLabel.setTextColor(0xFF101418);  // dark ink on the lime update pill
+
+        binding.btnRun.applyPalette(palette);
+        binding.twoStep.applyPalette(palette);
+        binding.bottomFade.applyPalette(palette);
+        binding.switchBootStart.applyPalette(palette);
+        binding.switchAutoSoftReboot.applyPalette(palette);
+        binding.switchModules.applyPalette(palette);
+        binding.switchAdvancedLog.applyPalette(palette);
+
+        // The static text: card titles, descriptions and the log body. Titles take
+        // onSurface, descriptions the secondary role, the log its own dimmer grey.
+        paintText(binding.cardStack, palette.onSurface, palette.textSecondary);
+        binding.suManagerSubtitle.setTextColor(palette.textSecondary);
+        binding.modulesSubtitle.setTextColor(palette.textSecondary);
+        binding.outputView.setTextColor(palette.textSecondary);
+        // The chevron's own drawable carries a fixed grey tint; on the light ramp that
+        // reads as a smudge, so it takes the role instead.
+        binding.chevronSuManager.setImageTintList(
+                ColorStateList.valueOf(palette.textSecondary));
+
+        // The title view the toolbar draws itself is not a child we hold, so it is
+        // recoloured through the same post the typeface is applied in.
+        if (titleView != null) titleView.setTextColor(palette.onBackground);
+
+        // The recovery dot's colour is a verdict, not a theme role, but it has to be
+        // repainted against the new surface.
+        if (mOdin != null) applyRecoveryDot(mOdin, mVault, expertMode);
     }
 
-    private void recolorText(android.view.View view, int textColor, int secondaryColor) {
+    /**
+     * Window background and system bar colours for the current palette. Dawn/dusk no longer
+     * decides what the app looks like, so the bars must not keep following it.
+     */
+    @SuppressWarnings("deprecation")
+    private void applyWindowChrome() {
+        android.view.Window w = getWindow();
+        if (w == null) return;
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));
+        w.setStatusBarColor(palette.barBackground);
+        w.setNavigationBarColor(palette.barBackground);
+    }
+
+    /**
+     * The rounded card the toolbar popups hang in. Built here rather than read from
+     * drawable/popup_bg, because that drawable's fill is a literal: a popup opened after
+     * the owner picked the light ramp would still be a dark card on a white screen.
+     */
+    private android.graphics.drawable.GradientDrawable popupBackground() {
+        float md = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(26 * md);
+        bg.setColor(palette.popupBackground);
+        return bg;
+    }
+
+    /**
+     * Recolour every TextView under {@code view}, keeping the two grey levels apart.
+     *
+     * <p>The labels this has to reach are the ones the layout creates without an id (the
+     * three card titles and the advanced-log description), so there is nothing to switch
+     * on but the colour they arrived with. That colour can be either ramp's value - the
+     * layout's resources follow the SYSTEM's day/night setting, while this method has to
+     * follow the appearance the owner picked - so both ramps are recognised, plus the
+     * literals the layout used before the roles existed. Writing a role directly instead
+     * would mean tagging every label, which buys nothing the values do not already say.
+     */
+    private void paintText(View view, int primary, int secondary) {
         if (view instanceof TextView) {
             TextView textView = (TextView) view;
-            textView.setTextColor(textView == binding.outputView ? secondaryColor : textColor);
+            int current = textView.getCurrentTextColor();
+            if (current == 0xFFFFFFFF || current == 0xFFE8E8E8
+                    || current == 0xFF111114 || current == 0xFFF2F2F2) {
+                textView.setTextColor(primary);
+            } else if (current == 0xFF9E9E9E || current == 0xFFB3B3B3
+                    || current == 0xFF8E8E8E
+                    || current == 0xFF5B5B62 || current == 0xFFB8B8B8) {
+                textView.setTextColor(secondary);
+            }
         }
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                recolorText(group.getChildAt(i), textColor, secondaryColor);
+                paintText(group.getChildAt(i), primary, secondary);
             }
         }
     }
@@ -1058,10 +1164,10 @@ public class MainActivity extends Activity implements IReporter {
         boolean ok = expertMode;
         binding.tvAutorunTitle.setText(ok ? R.string.autorun : R.string.autorun_expert);
         binding.tvRebootTitle.setText(ok ? R.string.auto_reboot : R.string.auto_reboot_expert);
-        binding.tvAutorunTitle.setTextColor(ok ? 0xFFFFFFFF : 0xFF6E6E6E);
-        binding.tvAutorunDesc.setTextColor(ok ? 0xFF9E9E9E : 0xFF5A5A5A);
-        binding.tvRebootTitle.setTextColor(ok ? 0xFFFFFFFF : 0xFF6E6E6E);
-        binding.tvRebootDesc.setTextColor(ok ? 0xFF9E9E9E : 0xFF5A5A5A);
+        binding.tvAutorunTitle.setTextColor(ok ? palette.onSurface : palette.textDisabled);
+        binding.tvAutorunDesc.setTextColor(ok ? palette.textSecondary : palette.textDisabled);
+        binding.tvRebootTitle.setTextColor(ok ? palette.onSurface : palette.textDisabled);
+        binding.tvRebootDesc.setTextColor(ok ? palette.textSecondary : palette.textDisabled);
         binding.switchBootStart.setEnabled(ok);
         // Auto reboot belongs to Autorun at boot only because BootReceiver is
         // the only thing that reads the switch at boot; a manual run reads it
@@ -1174,8 +1280,9 @@ public class MainActivity extends Activity implements IReporter {
             card.setHideable(!"sumanager".equals(CARD_KEYS[i]));
             android.widget.ImageButton b = new android.widget.ImageButton(this);
             b.setBackgroundResource(R.drawable.bg_card_hide_button);
+            b.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
             b.setImageResource(R.drawable.ic_card_hide);
-            b.setImageTintList(ColorStateList.valueOf(0xFF3A3A3C));
+            b.setImageTintList(ColorStateList.valueOf(palette.textSecondary));
             b.setScaleType(android.widget.ImageView.ScaleType.CENTER);
             b.setPadding(0, 0, 0, 0);
             b.setContentDescription(getString(R.string.hide_card));
@@ -1374,12 +1481,22 @@ public class MainActivity extends Activity implements IReporter {
     @Override
     protected void onResume() {
         super.onResume();
-        boolean selectedMiuix = createDeviceProtectedStorageContext()
+        // A theme change, or the system's own day/night flip while we were away: both
+        // arrive here, and both are cheaper to honour by rebuilding the screen than by
+        // repainting every role in place.
+        int chosen = createDeviceProtectedStorageContext()
                 .getSharedPreferences("dfroot", MODE_PRIVATE)
-                .getBoolean("ui_theme_miuix", false);
-        if (selectedMiuix != miuixTheme) {
-            recreate();
-            return;
+                .getInt(ThemePalette.PREF_APPEARANCE, ThemePalette.APPEARANCE_SYSTEM);
+        if (chosen != appearanceChoice || ThemePalette.current(this).dark != palette.dark) {
+            // A run in flight owns this window: its log writes and its pill geometry are
+            // posted against the views that exist now, and recreate() would pull them out
+            // from under it. The new appearance is applied when the run reports back.
+            if (running) {
+                themeRefreshPending = true;
+            } else {
+                recreate();
+                return;
+            }
         }
         loadSuManagerPref();
         updateRunButton();
@@ -1533,7 +1650,7 @@ public class MainActivity extends Activity implements IReporter {
                 ? getString(R.string.su_manager_required)
                 : getString(R.string.su_manager_selected, suManagerLabel, suManagerPkg));
         binding.suManagerSubtitle.setTextColor(suManagerPkg == null
-                ? 0xFFE57373 : 0xFF9E9E9E);
+                ? palette.error : palette.textSecondary);
     }
 
     private void clearSuManagerSelection() {
@@ -1660,7 +1777,7 @@ public class MainActivity extends Activity implements IReporter {
 
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setBackgroundResource(R.drawable.popup_bg);
+        box.setBackground(popupBackground());
         box.setPadding(0, (int) (6 * md), 0, (int) (6 * md));
         fillSuManagerRows(box, apps);
 
@@ -1741,7 +1858,7 @@ public class MainActivity extends Activity implements IReporter {
             busy.addView(spinner, spLp);
             TextView busyT = new TextView(this);
             busyT.setText(R.string.su_manager_scanning);
-            busyT.setTextColor(0xFF9E9E9E);
+            busyT.setTextColor(palette.textSecondary);
             busyT.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
             busy.addView(busyT);
             box.addView(busy);
@@ -1758,7 +1875,7 @@ public class MainActivity extends Activity implements IReporter {
             none.setText(R.string.su_manager_not_found);
             none.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             none.setPadding((int) (20 * md), (int) (12 * md), (int) (20 * md), (int) (12 * md));
-            none.setTextColor(0xFF6E6E6E);
+            none.setTextColor(palette.textDisabled);
             none.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             box.addView(none);
         }
@@ -1775,13 +1892,16 @@ public class MainActivity extends Activity implements IReporter {
             line.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
             TextView t = new TextView(this);
             t.setText(e.label);
-            t.setTextColor(0xFFE8E8E8);
+            t.setTextColor(palette.rowText);
             t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
             line.addView(t, new android.widget.LinearLayout.LayoutParams(
                     0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (e.packageName.equals(suManagerPkg)) {
                 android.view.View dot = new android.view.View(this);
                 dot.setBackgroundResource(R.drawable.dot_white);
+                // A white pip vanishes on a white popup; the accent is what marks the
+                // selected manager on either ramp.
+                dot.setBackgroundTintList(ColorStateList.valueOf(palette.primary));
                 android.widget.LinearLayout.LayoutParams dotLp =
                         new android.widget.LinearLayout.LayoutParams(
                                 (int) (7 * md), (int) (7 * md));
@@ -1793,7 +1913,7 @@ public class MainActivity extends Activity implements IReporter {
 
             TextView sub = new TextView(this);
             sub.setText(e.packageName);
-            sub.setTextColor(0xFF8E8E8E);
+            sub.setTextColor(palette.rowTextDim);
             sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
             col.addView(sub);
 
@@ -1815,13 +1935,13 @@ public class MainActivity extends Activity implements IReporter {
                     new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
                             .format(new java.util.Date(at))));
             when.setPadding((int) (20 * md), (int) (8 * md), (int) (20 * md), 0);
-            when.setTextColor(0xFF6E6E6E);
+            when.setTextColor(palette.textDisabled);
             when.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
             box.addView(when);
         }
 
         android.view.View divider = new android.view.View(this);
-        divider.setBackgroundColor(0x22FFFFFF);
+        divider.setBackgroundColor(palette.divider);
         box.addView(divider, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (1 * md)));
 
@@ -1830,7 +1950,7 @@ public class MainActivity extends Activity implements IReporter {
         again.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
         again.setPadding((int) (20 * md), (int) (12 * md), (int) (20 * md), (int) (12 * md));
         again.setBackgroundResource(R.drawable.menu_row_highlight);
-        again.setTextColor(suManagerScanRunning ? 0xFF5C5C5C : 0xFFE8E8E8);
+        again.setTextColor(suManagerScanRunning ? palette.textDisabled : palette.rowText);
         again.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         again.setOnClickListener(v2 -> {
             if (suManagerScanRunning) return;
@@ -1847,7 +1967,7 @@ public class MainActivity extends Activity implements IReporter {
         suManagerPkg = e.packageName;
         suManagerLabel = e.label;
         binding.suManagerSubtitle.setText(getString(R.string.su_manager_selected, e.label, e.packageName));
-        binding.suManagerSubtitle.setTextColor(0xFF9E9E9E);
+        binding.suManagerSubtitle.setTextColor(palette.textSecondary);
         updateRunButton();
     }
 
@@ -1885,10 +2005,11 @@ public class MainActivity extends Activity implements IReporter {
         boolean ok = suManagerPkg != null;
         binding.btnRun.setEnabled(ok);
         binding.btnRun.setText(R.string.run_exploit);
-        binding.btnRun.setTextColor(ok ? 0xFFE0E0E0 : 0xFF6E6E6E);
-        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(ok ? 0xFF7A7A7A : 0xFF1F1F1F));
+        binding.btnRun.setTextColor(ok ? palette.pillText : palette.pillTextDisabled);
+        binding.btnRun.setBackgroundTintList(
+                ColorStateList.valueOf(ok ? palette.pillFill : palette.pillFillDisabled));
         binding.btnRun.setStrokeColor(
-                ColorStateList.valueOf(ok ? 0xFFA6A6A6 : 0xFF1F1F1F));
+                ColorStateList.valueOf(ok ? palette.pillStroke : palette.pillStrokeDisabled));
     }
 
     /**
@@ -2112,10 +2233,10 @@ public class MainActivity extends Activity implements IReporter {
      * refreshRecovery so the startup read and a tap paint it exactly the same way.
      */
     private void applyRecoveryDot(D2Status.Result r, D2Writer.Vault v, boolean armed) {
-        final int lime = 0xFFAEEA00;    // lime, the update pill's all-clear
-        final int red = 0xFFE57373;     // the red the failure bar already uses
-        final int grey = 0xFF6E6E6E;    // grey: nothing to indicate here
-        final int amber = 0xFFFFB300;   // asked for, not confirmed
+        final int lime = palette.success;   // the update pill's all-clear
+        final int red = palette.error;      // the red the failure bar already uses
+        final int grey = palette.textDisabled;  // nothing to indicate here
+        final int amber = palette.warning;  // asked for, not confirmed
 
         int dot;
         if (v != null && v.ok) {
@@ -2332,7 +2453,7 @@ public class MainActivity extends Activity implements IReporter {
 
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setBackgroundResource(R.drawable.popup_bg);
+        box.setBackground(popupBackground());
         box.setPadding(0, (int) (6 * md), 0, (int) (6 * md));
 
         box.addView(odinRow(R.string.recovery_download, dlRecoveryLabel(shown, vault), verdictValue),
@@ -2551,14 +2672,14 @@ public class MainActivity extends Activity implements IReporter {
 
         TextView name = new TextView(this);
         name.setText(labelRes);
-        name.setTextColor(0xFF9E9E9E);
+        name.setTextColor(palette.rowTextDim);
         name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         row.addView(name, new android.widget.LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView state = new TextView(this);
         state.setText(value);
-        state.setTextColor(0xFFE8E8E8);
+        state.setTextColor(palette.rowText);
         state.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         row.addView(state, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -2593,12 +2714,15 @@ public class MainActivity extends Activity implements IReporter {
         name.setText(label);
         // The same grey the label half of a value row is drawn in, dimmed further when the
         // switch cannot be moved: the row is still readable, it is just not live.
-        name.setTextColor(enabled ? 0xFF9E9E9E : 0xFF6F6F6F);
+        name.setTextColor(enabled ? palette.rowTextDim : palette.textDisabled);
         name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
         row.addView(name, new android.widget.LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         OneUiSwitch sw = new OneUiSwitch(this);
+        // Same reason as the overflow menu's: created per open, so it asks the
+        // palette for its colours here.
+        sw.applyPalette(palette);
         sw.setCheckedQuiet(checked);
         sw.setEnabled(enabled);
         if (!enabled) sw.setAlpha(0.4f);
@@ -2621,7 +2745,7 @@ public class MainActivity extends Activity implements IReporter {
     /** The hairline between two rows of the Odin submenu. */
     private android.view.View odinSep(float md) {
         android.view.View sep = new android.view.View(this);
-        sep.setBackgroundColor(0xFF3F3F3F);
+        sep.setBackgroundColor(palette.divider);
         return sep;
     }
 
@@ -2678,12 +2802,14 @@ public class MainActivity extends Activity implements IReporter {
         failedRun = true;
         binding.twoStep.setFailed(true);
         binding.twoStep.setSeg1(seg1, getString(R.string.progress_failure));
-        binding.twoStep.setSeg2(1f, R.string.progress_reboot, 0xFFE57373);
+        binding.twoStep.setSeg2(1f, R.string.progress_reboot, palette.error);
         binding.btnRun.setEnabled(false);
         binding.btnRun.setText(R.string.run_exploit);
-        binding.btnRun.setTextColor(0xFF6E6E6E);
-        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(0xFF1F1F1F));
-        binding.btnRun.setStrokeColor(ColorStateList.valueOf(0xFF1F1F1F));
+        binding.btnRun.setTextColor(palette.pillTextDisabled);
+        binding.btnRun.setBackgroundTintList(
+                ColorStateList.valueOf(palette.pillFillDisabled));
+        binding.btnRun.setStrokeColor(
+                ColorStateList.valueOf(palette.pillStrokeDisabled));
         setCompactButton(false, false);
     }
 
@@ -2702,12 +2828,14 @@ public class MainActivity extends Activity implements IReporter {
         failedRun = true;
         binding.twoStep.setFailed(false);
         binding.twoStep.setSeg1(1f, getString(R.string.progress_percent, 100));
-        binding.twoStep.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+        binding.twoStep.setSeg2(1f, R.string.progress_no_su, palette.error);
         binding.btnRun.setEnabled(false);
         binding.btnRun.setText(R.string.progress_reboot);
-        binding.btnRun.setTextColor(0xFF6E6E6E);
-        binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(0xFF1F1F1F));
-        binding.btnRun.setStrokeColor(ColorStateList.valueOf(0xFF1F1F1F));
+        binding.btnRun.setTextColor(palette.pillTextDisabled);
+        binding.btnRun.setBackgroundTintList(
+                ColorStateList.valueOf(palette.pillFillDisabled));
+        binding.btnRun.setStrokeColor(
+                ColorStateList.valueOf(palette.pillStrokeDisabled));
         setCompactButton(false, false);
     }
 
@@ -2716,9 +2844,9 @@ public class MainActivity extends Activity implements IReporter {
         // Not rooted does not mean runnable: the manager still has to be picked
         // and a failed run locks the pill until reboot.
         boolean ok = !rooted && canRun();
-        int fg = (rooted || !ok) ? 0xFF6E6E6E : 0xFFE0E0E0;
-        int bg = (rooted || !ok) ? 0xFF1F1F1F : 0xFF7A7A7A;
-        int stroke = (rooted || !ok) ? 0xFF1F1F1F : 0xFFA6A6A6;
+        int fg = (rooted || !ok) ? palette.pillTextDisabled : palette.pillText;
+        int bg = (rooted || !ok) ? palette.pillFillDisabled : palette.pillFill;
+        int stroke = (rooted || !ok) ? palette.pillStrokeDisabled : palette.pillStroke;
         binding.btnRun.setEnabled(ok);
         binding.btnRun.setText(rooted ? R.string.rooted : R.string.run_exploit);
         binding.btnRun.setTextColor(fg);
@@ -2763,11 +2891,10 @@ public class MainActivity extends Activity implements IReporter {
         boolean wasVisible = binding.btnKsu.getVisibility() == View.VISIBLE
                 && binding.btnKsu.getAlpha() > 0.99f;
         binding.btnKsu.setBackgroundTintList(ColorStateList.valueOf(
-                ksuLit ? 0xFFB0B0B0 : 0xFF1F1F1F));
-        // Dark ink on the lit pill, mid-grey on the unlit one - same grey as
-        // the share glyph.
+                ksuLit ? palette.primary : palette.surfaceHigh));
+        // Ink on the lit pill, dim grey on the unlit one.
         binding.ksuChevron.setImageTintList(ColorStateList.valueOf(
-                ksuLit ? 0xFF1F1F1F : 0xFF6E6E6E));
+                ksuLit ? palette.onPrimary : palette.textDisabled));
         if (compact && !wasVisible) {
             // First appearance: pop in as a circle. The morph is chained to the
             // pop-in's end so the Run pill has already finished shrinking - its
@@ -2801,17 +2928,18 @@ public class MainActivity extends Activity implements IReporter {
         }
     }
 
-    /** After the lit circle settles, ease it slightly towards grey. */
+    /** After the lit circle settles, ease it slightly towards the resting surface. */
     private void settleKsuTint(boolean ksuLit) {
         if (!ksuLit) return;
+        final int from = palette.primary;
+        final int to = palette.primaryContainer;
         android.animation.ValueAnimator g =
                 android.animation.ValueAnimator.ofFloat(0f, 1f);
         g.setStartDelay(250);
         g.setDuration(300);
         g.addUpdateListener(anim -> binding.btnKsu
                 .setBackgroundTintList(ColorStateList.valueOf(
-                        mixColor(0xFFB0B0B0, 0xFF9A9A9E,
-                                (float) anim.getAnimatedValue()))));
+                        mixColor(from, to, (float) anim.getAnimatedValue()))));
         g.start();
     }
 
@@ -3052,10 +3180,17 @@ public class MainActivity extends Activity implements IReporter {
             final int runRc = rc;
             mMain.post(() -> {
                 running = false;
+                // An appearance change deferred by onResume: the run has reported, so the
+                // window can be rebuilt now without losing anything it was showing.
+                if (themeRefreshPending) {
+                    themeRefreshPending = false;
+                    recreate();
+                    return;
+                }
                 boolean rooted = runRc == 0 || RootState.state() == RootState.State.ROOTED;
                 if (rooted) {
                     setRootedState(true);
-                    binding.twoStep.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+                    binding.twoStep.setSeg2(1f, R.string.progress_verified, palette.progressLabel);
                 } else if (RootState.hooked()) {
                     // The hook is in and the payload ran; whatever stopped the chain sits downstream
                     // of the mutex - which is also why the pill asks for a reboot instead of offering

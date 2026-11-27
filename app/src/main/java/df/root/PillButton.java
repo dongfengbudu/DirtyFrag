@@ -102,6 +102,19 @@ public class PillButton extends TextView {
         setStrokeColor(ColorStateList.valueOf(strokeColor));
     }
 
+    /** The theme's default pill: filled with primary, white label - what "Run" looks like. */
+    public void applyPalette(ThemePalette p) {
+        strokeColor = p.pillStroke;
+        if (fill != null) {
+            fill.setColor(p.pillFill);
+            fill.setStroke(strokeWidth, strokeColor);
+            invalidate();
+        }
+        setTextColor(p.pillText);
+        super.setForeground(new RippleDrawable(
+                ColorStateList.valueOf(p.dark ? RIPPLE : 0x336E6E6E), null, stencil(radius)));
+    }
+
     /** TalkBack should still hear a button, not a label. */
     @Override
     public CharSequence getAccessibilityClassName() {

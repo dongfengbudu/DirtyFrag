@@ -5,11 +5,11 @@
      half-round ends as that circle. The press highlight is the app's one grey
      (30% mid-grey, never white), matching menu_row_highlight. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#4D6E6E6E">
+    android:color="@color/df_row_ripple">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="100dp" />
-            <solid android:color="#FF1C1C1C" />
+            <solid android:color="@color/df_surface_high" />
         </shape>
     </item>
 </ripple>

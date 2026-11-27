@@ -13,8 +13,10 @@
     <string name="appearance_title">Appearance</string>
     <string name="appearance_done">Done</string>
     <string name="appearance_theme">Theme</string>
-    <string name="appearance_theme_description">Switch the main screen to the Miuix palette.</string>
-    <string name="appearance_miuix">Miuix theme</string>
+    <string name="appearance_theme_description">Choose how the app looks.</string>
+    <string name="appearance_system">Follow system</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
     <string name="appearance_behavior">The exploit controls and device-protected settings keep the same behavior in either theme.</string>
     <string name="hide_card">Hide card</string>
 

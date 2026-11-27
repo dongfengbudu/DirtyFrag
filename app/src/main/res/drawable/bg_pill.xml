@@ -7,5 +7,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="27dp" />
-    <solid android:color="#FF1C1C1C" />
+    <solid android:color="@color/df_surface_high" />
 </shape>

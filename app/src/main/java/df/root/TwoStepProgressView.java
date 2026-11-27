@@ -23,6 +23,14 @@ public class TwoStepProgressView extends View {
     private static final int FAILED_RED = 0xFFE57373;
     private static final int LABEL_GREY = 0xFF47474A;
 
+    /** The roles a theme fills in; the shipped dark pair is what a bare view starts on. */
+    private int trackColor = TRACK;
+    private int fillColor = FILL;
+    private int fillSettledColor = FILL_GREY;
+    private int labelColor = 0xFFFFFFFF;
+    private int labelSettledColor = LABEL_GREY;
+    private int failedColor = FAILED_RED;
+
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,11 +82,22 @@ public class TwoStepProgressView extends View {
         invalidate();
     }
 
+    /** Track, fill and label colours for a theme. */
+    public void applyPalette(ThemePalette p) {
+        trackColor = p.progressTrack;
+        fillColor = p.progressFill;
+        fillSettledColor = p.progressFillSettled;
+        labelColor = p.progressLabel;
+        labelSettledColor = p.progressLabelSettled;
+        failedColor = p.error;
+        invalidate();
+    }
+
     public void reset() {
         cancelGreyOut();
         failed = false;
         setSeg1(0f, getContext().getString(R.string.progress_waiting));
-        setSeg2(0f, R.string.progress_verification, 0xFFFFFFFF);
+        setSeg2(0f, R.string.progress_verification, labelColor);
     }
 
     /** When the bar reaches 100% + Verified, ease the fill from blue to grey
@@ -132,10 +151,10 @@ public class TwoStepProgressView extends View {
         float gap = GAP_DP * d;
         float half = (w - gap) / 2f;
 
-        // Bars. Red while failed, otherwise blue easing to grey once Verified settles.
-        trackPaint.setColor(TRACK);
-        fillPaint.setColor(failed ? FAILED_RED
-                : mixColor(FILL, FILL_GREY, greyMix));
+        // Bars. Red while failed, otherwise the accent easing to the settled colour.
+        trackPaint.setColor(trackColor);
+        fillPaint.setColor(failed ? failedColor
+                : mixColor(fillColor, fillSettledColor, greyMix));
 
         rect.set(0, 0, half, barH);
         canvas.drawRoundRect(rect, barH / 2f, barH / 2f, trackPaint);
@@ -159,10 +178,10 @@ public class TwoStepProgressView extends View {
         float ty = barH + 15 * d - textPaint.ascent();
         // Labels grey out together with the bars once Verified settles; both
         // turn red in failure mode.
-        textPaint.setColor(mixColor(failed ? FAILED_RED : 0xFFFFFFFF,
-                LABEL_GREY, greyMix));
+        textPaint.setColor(mixColor(failed ? failedColor : labelColor,
+                labelSettledColor, greyMix));
         canvas.drawText(leftLabel, half / 2f, ty, textPaint);
-        textPaint.setColor(mixColor(rightColor, LABEL_GREY, greyMix));
+        textPaint.setColor(mixColor(rightColor, labelSettledColor, greyMix));
         canvas.drawText(rightLabel, half + gap + half / 2f, ty, textPaint);
     }
 }
