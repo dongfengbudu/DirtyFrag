@@ -21,8 +21,8 @@ public class OneUiSwitch extends View {
     private static final float THUMB_D = 21f, MARGIN = 3.5f;
 
     // The shipped dark pair, used until a theme calls applyPalette.
-    private static final int ON_TRACK = 0xFFC9C9C9,  ON_THUMB = 0xFF141414;
-    private static final int OFF_TRACK = 0xFF2E2E2E, OFF_THUMB = 0xFF8E8E8E;
+    private static final int ON_TRACK = 0xFF19C37D,  ON_THUMB = 0xFF04140E;
+    private static final int OFF_TRACK = 0xFF31413B, OFF_THUMB = 0xFFAEC0B7;
 
     // Colors (roles filled in by applyPalette)
     private int onTrack = ON_TRACK, onThumb = ON_THUMB;

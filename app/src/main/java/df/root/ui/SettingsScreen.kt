@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,7 +24,6 @@ import df.root.ThemePalette
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * The appearance screen, built from Miuix's own components rather than laid out by hand:
@@ -37,15 +37,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun SettingsScreen(
     choice: Int,
+    isDark: Boolean,
     onChoiceChanged: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+
+    val background = if (isDark) Color(0xFF0B1110) else Color(0xFFF3F8F5)
+    val primary = if (isDark) Color(0xFF19C37D) else Color(0xFF137A4C)
+    val onSurface = if (isDark) Color(0xFFF1F7F4) else Color(0xFF14201B)
+    val secondary = if (isDark) Color(0xFFA9B8B1) else Color(0xFF4E6358)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(background)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
@@ -60,12 +65,12 @@ fun SettingsScreen(
         ) {
             Text(
                 text = stringResource(R.string.appearance_title),
-                color = colors.onBackground,
+                color = onSurface,
                 fontSize = 20.sp,
             )
             Text(
                 text = stringResource(R.string.appearance_done),
-                color = colors.primary,
+                color = primary,
                 fontSize = 17.sp,
                 modifier = Modifier
                     .clickable(onClick = onBack)
@@ -76,7 +81,7 @@ fun SettingsScreen(
         // SmallTitleDefaults.InsideMargin: a group label sits 28dp in, 8dp down.
         Text(
             text = stringResource(R.string.appearance_theme),
-            color = colors.onBackgroundVariant,
+            color = secondary,
             fontSize = 13.sp,
             modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 8.dp),
         )
@@ -105,7 +110,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.appearance_behavior),
-            color = colors.onBackgroundVariant,
+            color = secondary,
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 20.dp),
         )

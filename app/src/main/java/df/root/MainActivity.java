@@ -1073,7 +1073,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.btnShareLog.setBackgroundTintList(ColorStateList.valueOf(palette.surfaceHigh));
         binding.btnShareLog.setImageTintList(ColorStateList.valueOf(palette.textDisabled));
 
-        binding.updateLabel.setTextColor(0xFF101418);  // dark ink on the lime update pill
+        binding.updateLabel.setTextColor(palette.onPrimary);  // readable ink on the update pill
 
         binding.btnRun.applyPalette(palette);
         binding.twoStep.applyPalette(palette);
@@ -1114,6 +1114,12 @@ public class MainActivity extends Activity implements IReporter {
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));
         w.setStatusBarColor(palette.barBackground);
         w.setNavigationBarColor(palette.barBackground);
+        int systemUi = 0;
+        if (!palette.dark) {
+            systemUi |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            systemUi |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        w.getDecorView().setSystemUiVisibility(systemUi);
     }
 
     /**

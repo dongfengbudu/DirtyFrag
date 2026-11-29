@@ -10,7 +10,7 @@
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="100dp" />
-            <solid android:color="#FFAEEA00" />
+            <solid android:color="@color/df_success" />
         </shape>
     </item>
 </ripple>

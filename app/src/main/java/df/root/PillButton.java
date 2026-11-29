@@ -31,8 +31,8 @@ import android.widget.TextView;
  */
 public class PillButton extends TextView {
 
-    private static final int   DEFAULT_FILL   = 0xFF277AF7;
-    private static final int   DEFAULT_STROKE = 0xFF277AF7;
+    private static final int   DEFAULT_FILL   = 0xFF19C37D;
+    private static final int   DEFAULT_STROKE = 0xFF19C37D;
     /** The theme's press wash, inlined because there is no Material theme here. */
     private static final int   RIPPLE         = 0x4DFFFFFF;
     private static final float STROKE_DP      = 0f;

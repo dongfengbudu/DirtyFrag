@@ -26,8 +26,8 @@ import android.widget.FrameLayout;
  */
 public class DraggableCardView extends FrameLayout {
 
-    private static final int REST_BG = 0xFF242424, HELD_BG = 0xFF3A3A3C;
-    private static final int HELD_STROKE = 0xFFFFFFFF;
+    private static final int REST_BG = 0xFF121C1A, HELD_BG = 0xFF1D3029;
+    private static final int HELD_STROKE = 0xFF73D9AC;
     /** How far the lifted card floats above the stack. */
     private static final float LIFT_Z_DP = 18f;
     /** "Slight black out" of the cards that are not being moved (VIS1.6). */

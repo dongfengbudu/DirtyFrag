@@ -45,6 +45,11 @@ class SettingsActivity : ComponentActivity() {
             MiuixTheme(controller = controller) {
                 SettingsScreen(
                     choice = choice,
+                    isDark = when (choice) {
+                        ThemePalette.APPEARANCE_LIGHT -> false
+                        ThemePalette.APPEARANCE_DARK -> true
+                        else -> ThemePalette.systemIsDark(this@SettingsActivity)
+                    },
                     onChoiceChanged = { picked ->
                         choice = picked
                         prefs.edit().putInt(ThemePalette.PREF_APPEARANCE, picked).apply()

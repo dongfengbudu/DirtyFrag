@@ -582,6 +582,7 @@
             android:alpha="0"
             android:text="@string/manager"
             android:textColor="@color/df_on_accent"
+
             android:textSize="17sp" />
 
         <ImageView
@@ -647,4 +648,4 @@
         android:visibility="gone" />
 
 </RelativeLayout>
- 
+

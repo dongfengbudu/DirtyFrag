@@ -17,11 +17,11 @@ public class TwoStepProgressView extends View {
 
     private static final int BAR_H_DP = 4;
     private static final int GAP_DP = 12;
-    private static final int TRACK = 0xFF2E2E30;
-    private static final int FILL = 0xFF4E8AE8;
-    private static final int FILL_GREY = 0xFF2A2A2E;
-    private static final int FAILED_RED = 0xFFE57373;
-    private static final int LABEL_GREY = 0xFF47474A;
+    private static final int TRACK = 0xFF263932;
+    private static final int FILL = 0xFF19C37D;
+    private static final int FILL_GREY = 0xFF2B3934;
+    private static final int FAILED_RED = 0xFFFF6B6B;
+    private static final int LABEL_GREY = 0xFF76877F;
 
     /** The roles a theme fills in; the shipped dark pair is what a bare view starts on. */
     private int trackColor = TRACK;
@@ -40,7 +40,7 @@ public class TwoStepProgressView extends View {
     private float seg2 = 0f;
     private String leftLabel;
     private String rightLabel;
-    private int rightColor = 0xFF8E8E8E;
+    private int rightColor = 0xFFA9B8B1;
     private boolean failed;
     private float greyMix = 0f;
     private android.animation.ValueAnimator greyAnimator;

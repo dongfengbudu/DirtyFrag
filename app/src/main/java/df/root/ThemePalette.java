@@ -147,101 +147,95 @@ public final class ThemePalette {
         this.rowTextDim = rowTextDim;
     }
 
-    /**
-     * The dark ramp. Miuix's darkColorScheme() surfaces, with the cards taken from its
-     * surfaceContainer so a card can still be told from the window behind it.
-     */
+    /** Deep green-black ramp for an operational device console. */
     public static ThemePalette dark() {
         return new ThemePalette(
                 true,
-                0xFF1B1B1D,     // background
-                0xFFF2F2F2,     // onBackground
-                0xFFB8B8B8,     // textSecondary
-                0xFF8A8A8A,     // textDisabled - ~4.2:1 on the window and on a disabled pill
-                0xFF242424,     // surface
-                0xFFF2F2F2,     // onSurface
-                0xFF323234,     // surfaceHigh
-                0xFFF5F5F5,     // onSurfaceHigh
-                0xFF404040,     // outline
-                0xFF393939,     // divider
-                0xFF277AF7,     // primary
-                0xFFFFFFFF,     // onPrimary
-                0xFF338FE4,     // primaryContainer
-                0xFFF12522,     // error
-                0xFFAEEA00,     // success
-                0xFFFFB300,     // warning
-                0xFF242424,     // cardRest
-                0xFF3A3A3C,     // cardHeld
-                0xFFFFFFFF,     // cardStroke
-                0xFF277AF7,     // pillFill
-                0xFF5DAAFF,     // pillStroke
-                0xFFFFFFFF,     // pillText
-                0xFF2A2A2C,     // pillFillDisabled
-                0xFF2A2A2C,     // pillStrokeDisabled
-                0xFF8A8A8A,     // pillTextDisabled
-                0xFF277AF7,     // switchOnTrack
-                0xFFFFFFFF,     // switchOnThumb
-                0xFF505050,     // switchOffTrack
-                0xFFCFCFCF,     // switchOffThumb
-                0xFF393939,     // progressTrack
-                0xFF277AF7,     // progressFill
-                0xFF2A2A2C,     // progressFillSettled
-                0xFFF2F2F2,     // progressLabel
-                0xFF47474A,     // progressLabelSettled
-                0xFF1B1B1D,     // fadeColor
-                0xFF1B1B1D,     // barBackground
-                0xFF2A2A2C,     // popupBackground
-                0xFFE8E8E8,     // rowText
-                0xFF9E9E9E      // rowTextDim
+                0xFF0B1110,     // background
+                0xFFF1F7F4,     // onBackground
+                0xFFA9B8B1,     // textSecondary
+                0xFF78877F,     // textDisabled
+                0xFF121C1A,     // surface
+                0xFFF1F7F4,     // onSurface
+                0xFF1C2925,     // surfaceHigh
+                0xFFF5FAF7,     // onSurfaceHigh
+                0xFF385048,     // outline
+                0xFF263932,     // divider
+                0xFF19C37D,     // primary
+                0xFF04140E,     // onPrimary
+                0xFF123D2C,     // primaryContainer
+                0xFFFF6B6B,     // error
+                0xFF19C37D,     // success
+                0xFFF5B94C,     // warning
+                0xFF121C1A,     // cardRest
+                0xFF1D3029,     // cardHeld
+                0xFF73D9AC,     // cardStroke
+                0xFF19C37D,     // pillFill
+                0xFF73D9AC,     // pillStroke
+                0xFF04140E,     // pillText
+                0xFF1B2924,     // pillFillDisabled
+                0xFF263932,     // pillStrokeDisabled
+                0xFF8FA098,     // pillTextDisabled
+                0xFF19C37D,     // switchOnTrack
+                0xFF04140E,     // switchOnThumb
+                0xFF31413B,     // switchOffTrack
+                0xFFAEC0B7,     // switchOffThumb
+                0xFF263932,     // progressTrack
+                0xFF19C37D,     // progressFill
+                0xFF2B3934,     // progressFillSettled
+                0xFFF1F7F4,     // progressLabel
+                0xFF76877F,     // progressLabelSettled
+                0xFF0B1110,     // fadeColor
+                0xFF0B1110,     // barBackground
+                0xFF17231F,     // popupBackground
+                0xFFE2EEE8,     // rowText
+                0xFF9BAEA4      // rowTextDim
         );
     }
 
-    /**
-     * The light ramp. Same roles, Miuix's lightColorScheme() values - this is the half the
-     * app never had, and the reason a phone in daylight only ever showed a black screen.
-     */
+    /** Light mint ramp paired with the dark console palette. */
     public static ThemePalette light() {
         return new ThemePalette(
                 false,
-                0xFFF4F4F6,     // background
-                0xFF111114,     // onBackground
-                0xFF5B5B62,     // textSecondary
-                0xFF75757F,     // textDisabled - ~4.1:1 on the window and on a disabled pill
+                0xFFF3F8F5,     // background
+                0xFF14201B,     // onBackground
+                0xFF4E6358,     // textSecondary
+                0xFF718278,     // textDisabled
                 0xFFFFFFFF,     // surface
-                0xFF111114,     // onSurface
-                0xFFF0F0F3,     // surfaceHigh
-                0xFF111114,     // onSurfaceHigh
-                0xFFD9D9DE,     // outline
-                0xFFE4E4E9,     // divider
-                0xFF2B6FD8,     // primary - darkened from Miuix's 0x3482FF for 4.8:1 white
+                0xFF14201B,     // onSurface
+                0xFFE8F0EC,     // surfaceHigh
+                0xFF14201B,     // onSurfaceHigh
+                0xFFC7D8CF,     // outline
+                0xFFDCE8E1,     // divider
+                0xFF137A4C,     // primary
                 0xFFFFFFFF,     // onPrimary
-                0xFFD6E4FA,     // primaryContainer - a tint behind the selected row
-                0xFFE94634,     // error
-                0xFF7CB342,     // success
-                0xFFF29B00,     // warning
+                0xFFD7F0E2,     // primaryContainer
+                0xFFB42318,     // error
+                0xFF137A4C,     // success
+                0xFF9A6700,     // warning
                 0xFFFFFFFF,     // cardRest
-                0xFFE9E9EF,     // cardHeld
-                0xFF2B6FD8,     // cardStroke
-                0xFF2B6FD8,     // pillFill
-                0xFF2B6FD8,     // pillStroke
+                0xFFE4F1E9,     // cardHeld
+                0xFF137A4C,     // cardStroke
+                0xFF137A4C,     // pillFill
+                0xFF137A4C,     // pillStroke
                 0xFFFFFFFF,     // pillText
-                0xFFF0F0F3,     // pillFillDisabled
-                0xFFE4E4E9,     // pillStrokeDisabled
-                0xFF75757F,     // pillTextDisabled
-                0xFF2B6FD8,     // switchOnTrack
+                0xFFE8F0EC,     // pillFillDisabled
+                0xFFDCE8E1,     // pillStrokeDisabled
+                0xFF718278,     // pillTextDisabled
+                0xFF137A4C,     // switchOnTrack
                 0xFFFFFFFF,     // switchOnThumb
-                0xFFE0E0E6,     // switchOffTrack
+                0xFFD4E1DA,     // switchOffTrack
                 0xFFFFFFFF,     // switchOffThumb
-                0xFFE4E4E9,     // progressTrack
-                0xFF2B6FD8,     // progressFill
-                0xFFDCDCE3,     // progressFillSettled
-                0xFF111114,     // progressLabel
-                0xFFB0B0B8,     // progressLabelSettled
-                0xFFF4F4F6,     // fadeColor
-                0xFFF4F4F6,     // barBackground
-                0xFFF7F7FA,     // popupBackground
-                0xFF111114,     // rowText
-                0xFF5B5B62      // rowTextDim
+                0xFFDCE8E1,     // progressTrack
+                0xFF137A4C,     // progressFill
+                0xFFC9D9D0,     // progressFillSettled
+                0xFF14201B,     // progressLabel
+                0xFF7B8E83,     // progressLabelSettled
+                0xFFF3F8F5,     // fadeColor
+                0xFFF3F8F5,     // barBackground
+                0xFFF8FBF9,     // popupBackground
+                0xFF14201B,     // rowText
+                0xFF4E6358      // rowTextDim
         );
     }
 

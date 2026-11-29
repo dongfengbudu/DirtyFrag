@@ -21,9 +21,9 @@
         <!-- Every press highlight in the app: 30% mid-grey, never white. PillButton draws
              its own ripple in the same #4D6E6E6E, as do the explicit ripple drawables. -->
         <item name="android:colorControlHighlight">@color/df_control_highlight</item>
-        <item name="android:colorAccent">#FFC9C9C9</item>
-        <item name="android:colorControlActivated">#FFC9C9C9</item>
-        <item name="android:colorPrimary">#FFB0B0B0</item>
+        <item name="android:colorAccent">@color/df_accent</item>
+        <item name="android:colorControlActivated">@color/df_accent</item>
+        <item name="android:colorPrimary">@color/df_accent</item>
         <item name="android:colorPrimaryDark">@color/df_window_background</item>
         <item name="android:textColorHighlight">@color/df_control_highlight</item>
         <!-- System splash screen. minSdk is 31 and both attributes arrived in API 31, so they
