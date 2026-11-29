@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### The appearance page is the app's own theme, and shows it
+- The screen was themed by Miuix's defaults, so its accent was Miuix blue on a mint page:
+  the selection dot, the selected row's title and the card fill all came from
+  `lightColorScheme()`'s blue over `#242424`. The colour roles are now filled from
+  `ThemePalette`, the same class the console draws with, so picking a theme recolours the
+  screen and the console together instead of half of it.
+- **Preview**: a miniature of the exploit screen - toolbar, a card row with its switch,
+  the run pill and the progress track - above the footnote, drawn from the same palette
+  roles and repainted on every pick. A list of three words never answered "what will the
+  app look like".
+- **Layout**: the bar is a fixed 56dp header with a 48dp tap target for Done (it used to
+  be the height of the word itself, and it scrolled away with the list), the section
+  labels are Miuix's own `SmallTitle` at its 28dp/8dp margin, and the page pads by the
+  window insets - edge-to-edge on every supported level, not wherever the platform
+  enforces it.
+- **No white flash on a dark choice**: the window background is painted from the resolved
+  palette before the first frame, and the status/navigation bar glyphs follow the picked
+  appearance rather than the phone's - forcing dark on a light phone used to leave dark
+  glyphs on a near-black page.
+
 ### The SU-manager picker opens instantly
 - Opening the manager card used to start a full rescan under the finger and show
   the list only when it landed. The scan is the expensive thing about this app:

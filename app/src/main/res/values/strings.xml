@@ -22,6 +22,8 @@
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
     <string name="appearance_behavior">The exploit controls and device-protected settings keep the same behavior in either theme.</string>
+    <string name="appearance_preview">Preview</string>
+    <string name="appearance_preview_description">The console in the %1$s theme</string>
     <string name="hide_card">Hide card</string>
 
     <!-- Manager and settings cards -->

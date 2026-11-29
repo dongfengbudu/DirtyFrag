@@ -20,6 +20,8 @@
     <string name="appearance_light">浅色</string>
     <string name="appearance_dark">深色</string>
     <string name="appearance_behavior">无论使用哪套主题，提权控制和设备保护设置的行为都不变。</string>
+    <string name="appearance_preview">预览</string>
+    <string name="appearance_preview_description">控制台在%1$s主题下的样子</string>
     <string name="hide_card">隐藏卡片</string>
 
     <!-- 管理器和设置卡片 -->
