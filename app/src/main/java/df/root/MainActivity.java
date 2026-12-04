@@ -76,11 +76,9 @@ public class MainActivity extends Activity implements IReporter {
     private int cleanupSteps;
     private float seg1;
     private float pillPercent = 0.48f;
-    /** SU-manager launcher geometry: a 40dp squircle - ButtonDefaults.MinHeight, the
-     *  same height the Run pill grew out of - with a 12dp gap to it while a run is in
-     *  flight; once root is verified the launcher morphs into a pill as wide as the
-     *  shrunken Run pill (setCompactButton + morphKsuToPill). Matches the share button
-     *  on the left. */
+    /** SU-manager launcher geometry: a 48dp touch target with a 12dp gap to the Run
+     *  action while a run is in flight; once root is verified the launcher morphs into
+     *  a pill as wide as the shrunken Run pill. Matches the share button on the left. */
     private static final float KSU_CIRCLE_DP = MiuixSpec.BUTTON_HEIGHT_DP;
     private static final float KSU_GAP_DP = 12f;
     /** The Run pill's left inset: what the 26% vertical guideline used to say. */
@@ -253,9 +251,11 @@ public class MainActivity extends Activity implements IReporter {
                 break;
             case "=== exploit (patching files) ===":
                 exploitPhase = "exploit";
+                setRunPhase(R.string.running_patching);
                 setSeg1(0.15f);
                 break;
             case "=== init  ===":
+                setRunPhase(R.string.running_verifying);
                 // The run bar is nearly done; the verification bar stays EMPTY until the
                 // module is actually in and the exploit bar has read 100%.
                 exploitPhase = "init";
@@ -263,12 +263,14 @@ public class MainActivity extends Activity implements IReporter {
                 break;
             case "=== cleanup ===":
                 exploitPhase = "cleanup";
+                setRunPhase(R.string.running_cleanup);
                 cleanupSteps = 0;
                 break;
             default:
                 break;
         }
         if (exploitPhase.equals("setup") && t.startsWith("found ko_target:")) {
+            setRunPhase(R.string.running_setup);
             setSeg1(0.10f);
         }
         if (exploitPhase.equals("exploit")) {
@@ -320,6 +322,10 @@ public class MainActivity extends Activity implements IReporter {
         if (exploitPhase.equals("cleanup") && t.startsWith("restoring")) {
             cleanupSteps++;
         }
+    }
+
+    private void setRunPhase(int labelRes) {
+        if (running) binding.btnRun.setText(labelRes);
     }
 
     private void setSeg1(float p) {
@@ -804,6 +810,11 @@ public class MainActivity extends Activity implements IReporter {
 
         binding.btnRun.setOnClickListener(v -> {
             if (running) return;
+            if (suManagerPkg == null) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                showSuManagerPopup();
+                return;
+            }
             // Two-tap confirmation: first tap arms ("Are you sure"), second runs.
             if (!runArmed) {
                 runArmed = true;
@@ -815,7 +826,7 @@ public class MainActivity extends Activity implements IReporter {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             running = true;
             binding.btnRun.setEnabled(false);
-            binding.btnRun.setText(R.string.running);
+            binding.btnRun.setText(R.string.running_setup);
             // Same greyed-out styling as the Rooted state, in the theme's own colours.
             binding.btnRun.setTextColor(palette.pillTextDisabled);
             binding.btnRun.setBackgroundTintList(
@@ -1087,6 +1098,7 @@ public class MainActivity extends Activity implements IReporter {
         // onSurface, descriptions the secondary role, the log its own dimmer grey.
         paintText(binding.cardStack, palette.onSurface, palette.textSecondary);
         binding.suManagerSubtitle.setTextColor(palette.textSecondary);
+        applySuManagerSubtitle();
         binding.modulesSubtitle.setTextColor(palette.textSecondary);
         binding.outputView.setTextColor(palette.textSecondary);
         // The chevron's own drawable carries a fixed grey tint; on the light ramp that
@@ -1671,11 +1683,16 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void applySuManagerSubtitle() {
-        binding.suManagerSubtitle.setText(suManagerPkg == null
-                ? getString(R.string.su_manager_required)
-                : getString(R.string.su_manager_selected, suManagerLabel, suManagerPkg));
-        binding.suManagerSubtitle.setTextColor(suManagerPkg == null
-                ? palette.error : palette.textSecondary);
+        boolean selected = suManagerPkg != null;
+        binding.suManagerSubtitle.setText(selected
+                ? getString(R.string.su_manager_selected, suManagerLabel, suManagerPkg)
+                : getString(R.string.su_manager_required));
+        binding.suManagerSubtitle.setTextColor(selected
+                ? palette.textSecondary : palette.error);
+        binding.suManagerStatus.setBackgroundTintList(ColorStateList.valueOf(
+                selected ? palette.success : palette.error));
+        binding.suManagerStatus.setContentDescription(getString(
+                selected ? R.string.su_manager_ready : R.string.su_manager_required));
     }
 
     private void clearSuManagerSelection() {
@@ -1991,8 +2008,7 @@ public class MainActivity extends Activity implements IReporter {
                 .edit().putString("su_manager", e.packageName).apply();
         suManagerPkg = e.packageName;
         suManagerLabel = e.label;
-        binding.suManagerSubtitle.setText(getString(R.string.su_manager_selected, e.label, e.packageName));
-        binding.suManagerSubtitle.setTextColor(palette.textSecondary);
+        applySuManagerSubtitle();
         updateRunButton();
     }
 
@@ -2028,18 +2044,18 @@ public class MainActivity extends Activity implements IReporter {
             return;
         }
         boolean ok = suManagerPkg != null;
-        binding.btnRun.setEnabled(ok);
-        binding.btnRun.setText(R.string.run_exploit);
-        binding.btnRun.setTextColor(ok ? palette.pillText : palette.pillTextDisabled);
+        binding.btnRun.setEnabled(true);
+        binding.btnRun.setText(ok ? R.string.run_exploit : R.string.run_select_manager);
+        binding.btnRun.setTextColor(ok ? palette.pillText : palette.primary);
         binding.btnRun.setBackgroundTintList(
-                ColorStateList.valueOf(ok ? palette.pillFill : palette.pillFillDisabled));
+                ColorStateList.valueOf(ok ? palette.pillFill : palette.surfaceHigh));
         binding.btnRun.setStrokeColor(
-                ColorStateList.valueOf(ok ? palette.pillStroke : palette.pillStrokeDisabled));
+                ColorStateList.valueOf(ok ? palette.pillStroke : palette.primary));
     }
 
     /**
      * The headline's update state: a lime capsule exactly as wide as the word
-     * "DirtyFrag" and the same 44dp module as the two toolbar controls to its right,
+     * "DirtyFrag" and the same toolbar module as the two controls to its right,
      * which wipes in from the left edge and reads "Update" in the headline's place.
      * The version number used to ride here in a small pill over the digits; the
      * headline is the app's own name, and covering it with the one thing that might
@@ -2065,7 +2081,7 @@ public class MainActivity extends Activity implements IReporter {
         // Wider than the word it replaces. The headline's advance is exactly as wide
         // as a word, and a capsule cut to that reads as a badge clipped to its own
         // text; 24dp of lime on each side makes it a control with an edge, in the
-        // same 44dp module as the two controls to its right. Measured on a 384dp
+        // the same toolbar module as the two controls to its right. Measured on a 384dp
         // screen it stops clear of the recovery pill on the toolbar's right edge.
         int w = word + Math.round(48 * getResources().getDisplayMetrics().density);
         // The label is given the pill's final width on the way in and centres itself
@@ -2869,11 +2885,21 @@ public class MainActivity extends Activity implements IReporter {
         // Not rooted does not mean runnable: the manager still has to be picked
         // and a failed run locks the pill until reboot.
         boolean ok = !rooted && canRun();
-        int fg = (rooted || !ok) ? palette.pillTextDisabled : palette.pillText;
-        int bg = (rooted || !ok) ? palette.pillFillDisabled : palette.pillFill;
-        int stroke = (rooted || !ok) ? palette.pillStrokeDisabled : palette.pillStroke;
-        binding.btnRun.setEnabled(ok);
-        binding.btnRun.setText(rooted ? R.string.rooted : R.string.run_exploit);
+        boolean needsManager = !rooted && !failedRun && !RootState.hooked()
+                && suManagerPkg == null;
+        int fg = rooted || (!ok && !needsManager)
+                ? palette.pillTextDisabled
+                : (ok ? palette.pillText : palette.primary);
+        int bg = rooted || (!ok && !needsManager)
+                ? palette.pillFillDisabled
+                : (ok ? palette.pillFill : palette.surfaceHigh);
+        int stroke = rooted || (!ok && !needsManager)
+                ? palette.pillStrokeDisabled
+                : (ok ? palette.pillStroke : palette.primary);
+        binding.btnRun.setEnabled(ok || needsManager);
+        binding.btnRun.setText(rooted
+                ? R.string.rooted
+                : (ok ? R.string.run_exploit : R.string.run_select_manager));
         binding.btnRun.setTextColor(fg);
         binding.btnRun.setBackgroundTintList(ColorStateList.valueOf(bg));
         binding.btnRun.setStrokeColor(ColorStateList.valueOf(stroke));

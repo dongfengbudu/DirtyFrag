@@ -29,6 +29,7 @@
     <!-- Manager and settings cards -->
     <string name="su_manager">SU Manager</string>
     <string name="su_manager_required">Not selected - required</string>
+    <string name="su_manager_ready">SU Manager ready</string>
     <string name="su_manager_selected">"%1$s  (%2$s)"</string>
     <string name="su_manager_not_found">No app with libksud.so found</string>
     <string name="select">Select</string>
@@ -41,13 +42,18 @@
     <string name="ksu_modules">KernelSU Modules</string>
     <string name="modules_enabled">Enabled - Active at next reroot</string>
     <string name="modules_disabled">Disabled - No Modules on reroot</string>
-    <string name="advanced_log">Show advanced log</string>
-    <string name="advanced_log_description">Shows full scrollable log</string>
+    <string name="advanced_log">Advanced log</string>
+    <string name="advanced_log_description">Expand to inspect the full run output</string>
 
     <!-- Run controls and progress -->
     <string name="run_exploit">Run exploit</string>
+    <string name="run_select_manager">Select SU manager</string>
     <string name="run_confirm">Are you sure</string>
     <string name="running">Running</string>
+    <string name="running_setup">Preparing</string>
+    <string name="running_patching">Patching</string>
+    <string name="running_verifying">Verifying</string>
+    <string name="running_cleanup">Cleaning up</string>
     <string name="rooted">Rooted</string>
     <string name="manager">Manager</string>
     <string name="open_su_manager">Open SU manager</string>

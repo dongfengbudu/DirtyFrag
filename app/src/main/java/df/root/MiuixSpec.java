@@ -7,7 +7,7 @@ package df.root;
  *
  * <ul>
  *   <li>{@code CardDefaults.CornerRadius} = 16dp, drawn as a squircle</li>
- *   <li>{@code ButtonDefaults} = 40dp min height, 16dp corner, 58dp min width</li>
+ *   <li>{@code ButtonDefaults} = 40dp visual height, 48dp touch target, 16dp corner, 58dp min width</li>
  *   <li>{@code DividerDefaults.Thickness} = 0.75dp</li>
  *   <li>{@code TextStyles.footnote1} = 13sp, {@code button} = 17sp</li>
  * </ul>
@@ -26,8 +26,8 @@ final class MiuixSpec {
 
     /** ButtonDefaults.CornerRadius. */
     static final float BUTTON_RADIUS_DP = 16f;
-    /** ButtonDefaults.MinHeight - also the size of the two square toolbar buttons. */
-    static final float BUTTON_HEIGHT_DP = 40f;
+    /** Minimum touch target for the main action and its paired launcher. */
+    static final float BUTTON_HEIGHT_DP = 48f;
     /** ButtonDefaults.MinWidth - a pill narrower than this is not a Miuix button. */
     static final float BUTTON_MIN_WIDTH_DP = 58f;
 

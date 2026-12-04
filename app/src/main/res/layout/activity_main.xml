@@ -235,6 +235,15 @@
 
             </LinearLayout>
 
+            <View
+                android:id="@+id/suManagerStatus"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="12dp"
+                android:background="@drawable/bg_circle"
+                android:backgroundTint="@color/df_error" />
+
             <ImageView
                 android:id="@+id/chevronSuManager"
                 android:layout_width="20dp"
@@ -525,10 +534,10 @@
     <df.root.PillButton
         android:id="@+id/btnRun"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="48dp"
         android:layout_alignParentStart="true"
         android:layout_alignParentBottom="true"
-        android:layout_marginBottom="28dp"
+        android:layout_marginBottom="24dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:paddingStart="16dp"
@@ -542,7 +551,7 @@
         app:strokeWidth="0dp"
         app:strokeColor="@color/df_accent" />
 
-    <!-- SU-manager launcher. A 40dp squircle (chevron dead-centre) while a run is
+    <!-- SU-manager launcher. A 48dp touch target (chevron dead-centre) while a run is
          in flight; once root is verified MainActivity morphs it into a pill the
          same width as the shrunken Run pill, so the bottom row reads as two
          equal pills with the share circle mirroring the left edge and the old
@@ -553,12 +562,12 @@
          libksud.so, so a KernelSU-shaped glyph would be a lie. -->
     <FrameLayout
         android:id="@+id/btnKsu"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_toEndOf="@id/btnRun"
         android:layout_alignParentBottom="true"
         android:layout_marginStart="12dp"
-        android:layout_marginBottom="28dp"
+        android:layout_marginBottom="24dp"
         android:background="@drawable/bg_pill"
         android:backgroundTint="@color/df_surface_high"
         android:clickable="true"
@@ -596,7 +605,7 @@
 
     </FrameLayout>
 
-    <!-- Share log button: the same 40dp squircle as the KernelSU launcher, sitting to
+    <!-- Share log button: the same 48dp touch target as the KernelSU launcher, sitting to
          the LEFT of the run pill (mirroring btnKsu on the right). Dark grey
          (#1F1F1F, like the Rooted pill / unlit KSU circle) with the glyph in
          #6E6E6E — the exact colour of the "Rooted" text. padding 0 + center
@@ -611,12 +620,12 @@
          came out at x = -186..-34 - visible, enabled, clickable, entirely off
          the left edge of the screen, which is why the share button looked like
          it had vanished. layout_marginStart is the fall-back for the frame
-         before applyRunPillGeometry() has run (26% inset - 12dp gap - 40dp
+         before applyRunPillGeometry() has run (26% inset - 12dp gap - 48dp
          button = 41.4dp); the code sets the exact px every time the pill moves. -->
     <ImageButton
         android:id="@+id/btnShareLog"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_alignParentStart="true"
         android:layout_alignBottom="@id/btnRun"
         android:layout_marginStart="33dp"

@@ -49,6 +49,7 @@ final class ActivityMainBinding {
     final TextView             outputView;
     final LinearLayout         rowSuManager;
     final TextView             suManagerSubtitle;
+    final View                 suManagerStatus;
     final OneUiSwitch          switchAdvancedLog;
     final OneUiSwitch          switchAutoSoftReboot;
     final OneUiSwitch          switchBootStart;
@@ -90,6 +91,7 @@ final class ActivityMainBinding {
         outputView         = inflated.findViewById(R.id.outputView);
         rowSuManager       = inflated.findViewById(R.id.rowSuManager);
         suManagerSubtitle  = inflated.findViewById(R.id.suManagerSubtitle);
+        suManagerStatus    = inflated.findViewById(R.id.suManagerStatus);
         switchAdvancedLog  = inflated.findViewById(R.id.switchAdvancedLog);
         switchAutoSoftReboot = inflated.findViewById(R.id.switchAutoSoftReboot);
         switchBootStart    = inflated.findViewById(R.id.switchBootStart);
